@@ -1,0 +1,4 @@
+rain seed-1 pinned first outputs: 0.627074, 0.002736, 0.527447
+rain double-run identical after 40 ticks: true
+main.ts double-run: byte-identical (diff -r out out2 clean, Mon 03:39 WIB, transcript-rescue revision)
+dossier sha256 (both runs): 0ce52e1e8c3893833f58ba7c785504fee06e8542a54759e050b36b38f549c2dc

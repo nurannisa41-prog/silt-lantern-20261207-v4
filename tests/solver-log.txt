@@ -1,0 +1,6 @@
+reachable states: 932
+CHECK 1 PASS: win reachable. Shortest action path (16 actions):
+  search_crate -> unlock_shed -> enter_shed -> take_oil -> take_wick -> exit_shed -> fit_wick -> pour_oil -> light_lantern -> search_barrel -> goto_gate -> fit_crank -> crank_wheel -> crank_wheel -> crank_wheel -> ring_bell
+CHECK 2 PASS: every one of 932 reachable states can still reach the win (no soft-locks).
+CHECK 3 PASS: every action's preconditions are satisfiable without that action (no key behind its own door).
+SOLVER: all checks passed.
