@@ -19,6 +19,11 @@
 
 * { box-sizing: border-box; }
 
+/* Author display rules (inline-flex pills) must never resurrect a
+   hidden element: an empty gold pill outline at the frame edge is an
+   artifact, not chrome. */
+[hidden] { display: none !important; }
+
 html, body {
   margin: 0;
   padding: 0;
@@ -64,13 +69,13 @@ html, body {
 
 #miso {
   position: absolute;
-  width: 120px;
-  height: 96px;
-  left: 225px;
-  top: 302px;
+  width: 160px;
+  height: 128px;
+  left: 195px;
+  top: 272px;
   pointer-events: none;
 }
-#miso .miso-svg { display: block; width: 120px; height: 96px; }
+#miso .miso-svg { display: block; width: 160px; height: 128px; }
 
 /* ------------------------------------------------------------ hotspots */
 
@@ -341,6 +346,29 @@ html, body {
   white-space: nowrap;
 }
 
+/* Quantified hook pill on the hero frame: actions-to-par plus tide,
+   priced from the HUD ledger. Gold-bordered like the medal so the
+   challenge reads as a signature, inset well inside the safe margin. */
+#hook-pill {
+  position: absolute;
+  left: 1078px;
+  top: 150px;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 18px;
+  border: 2px solid var(--mustard);
+  border-radius: 999px;
+  background: var(--pill-bg);
+  color: var(--cream);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+#hook-pill .hook-num { font-size: 24px; color: var(--amber); line-height: 1; }
+
 /* ------------------------------------------------------------ dialogue */
 
 #dialogue {
@@ -482,7 +510,7 @@ html, body {
   text-shadow:
     2px 0 0 var(--ink), -2px 0 0 var(--ink),
     0 2px 0 var(--ink), 0 -2px 0 var(--ink),
-    0 0 18px rgba(255, 201, 77, 0.55);
+    0 0 10px rgba(255, 201, 77, 0.55);
 }
 
 .fx-svg { position: absolute; transform: translate(-50%, -50%); }

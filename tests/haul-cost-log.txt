@@ -1,0 +1,39 @@
+{
+  "reachableStates": 1172,
+  "winStates": 132,
+  "byRouteFlame": {
+    "CRANK|STEADY FLAME": 60,
+    "MISO HAUL|LOW FLAME": 72
+  },
+  "haulParMoves": 15,
+  "crankParMoves": 16,
+  "cost": "haul saves 1 move (15 vs 16) and forgoes STEADY FLAME; crank keeps STEADY FLAME",
+  "checks": [
+    {
+      "name": "STEADY FLAME unreachable via haul",
+      "ok": true,
+      "detail": "haul wins with STEADY FLAME: 0"
+    },
+    {
+      "name": "LOW FLAME unreachable via crank",
+      "ok": true,
+      "detail": "crank wins with LOW FLAME: 0"
+    },
+    {
+      "name": "haul par 15 pays LOW FLAME",
+      "ok": true,
+      "detail": "min haul-win moves: 15 (flame LOW FLAME)"
+    },
+    {
+      "name": "crank par 16 keeps STEADY FLAME",
+      "ok": true,
+      "detail": "min crank-win moves: 16 (flame STEADY FLAME)"
+    },
+    {
+      "name": "both routes reach a win",
+      "ok": true,
+      "detail": "win states by route|flame: {\"CRANK|STEADY FLAME\":60,\"MISO HAUL|LOW FLAME\":72}"
+    }
+  ],
+  "verdict": "PASS"
+}

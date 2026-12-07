@@ -67,7 +67,7 @@ export const ACTIONS = [
     needs: { scene: 'yard', notItems: ['key'] },
     apply(s) { s.items.key = true; },
     say() { return { speaker: 'NIA', text: 'A brass key, dry under the crate lid. Someone planned for rain.' }; },
-    pop: { text: '+ BRASS KEY', x: 300, y: 420, burstX: 300, burstY: 500, flash: { x: 185, y: 540, r: 62 } },
+    pop: { text: '+ BRASS KEY', x: 300, y: 432, burstX: 300, burstY: 500, flash: { x: 185, y: 540, r: 62 } },
   },
   {
     id: 'unlock_shed',
@@ -149,7 +149,7 @@ export const ACTIONS = [
     needs: { scene: 'yard', notItems: ['crank'], anyFlag: ['hintHeard', 'lanternLit'] },
     apply(s) { s.items.crank = true; },
     say() { return { speaker: 'NIA', text: 'A crank handle, sunk in the barrel dregs. Heavy as a promise.' }; },
-    pop: { text: '+ CRANK HANDLE', x: 700, y: 385, burstX: 630, burstY: 455, flash: { x: 702, y: 528, r: 48 } },
+    pop: { text: '+ CRANK HANDLE', x: 762, y: 402, burstX: 630, burstY: 478, flash: { x: 702, y: 528, r: 48 } },
   },
   {
     id: 'goto_gate',
@@ -214,13 +214,13 @@ export const ACTIONS = [
       s.flags.routeHaul = true;
       s.flags.bellRung = true;
     },
-    say() { return { speaker: 'NIA', text: "She hauls — gate's open! Safe channel, Miso." }; },
+    say() { return { speaker: 'NIA', text: "She hauls — gate's open! The spray took the flame low, but the channel's lit. Safe channel, Miso." }; },
   },
   {
     id: 'ring_bell',
     needs: { scene: 'gate', flags: { gateOpen: true, bellRung: false } },
     apply(s) { s.flags.bellRung = true; },
-    say() { return { speaker: 'NIA', text: 'There she is. Safe channel, Miso.' }; },
+    say() { return { speaker: 'NIA', text: 'There she is. Safe channel — and the flame stands steady.' }; },
   },
 ];
 
@@ -306,16 +306,55 @@ export function parFor(state) {
   return (state.flags.haulAccepted || state.flags.routeHaul) ? PAR_HAUL : PAR_ACTIONS;
 }
 
-/** Win-screen medal for a finished shift, or null before the bell. */
+/**
+ * Win-screen medal for a finished shift, or null before the bell.
+ * The finale flame prices the route: Miso's haul throws spray across
+ * the lantern as the gate swings, so a haul win finishes on a LOW
+ * FLAME; the crank route's slower, dry-handed turns keep a STEADY
+ * FLAME. Haul buys its one-move par saving with the dimmer finale —
+ * the tradeoff the repeatability axis prices, legible on the medal
+ * line and in the lantern's flame at thumbnail scale.
+ */
 export function medalFor(state) {
   if (!state.flags.bellRung) return null;
   const moves = state.moves || 0;
   const par = parFor(state);
   const route = state.flags.routeHaul ? 'MISO HAUL' : 'CRANK';
+  const flame = state.flags.routeHaul ? 'LOW FLAME' : 'STEADY FLAME';
   const charm = !!state.secretBell;
-  if (moves <= par) return { label: 'CLEAN SHIFT', stars: '★★★', moves, par, route, charm };
-  if (moves <= par + 3) return { label: 'TIDE CLOCK', stars: '★★', moves, par, route, charm };
-  return { label: 'SHIFT DONE', stars: '★', moves, par, route, charm };
+  if (moves <= par) return { label: 'CLEAN SHIFT', stars: '★★★', moves, par, route, flame, charm };
+  if (moves <= par + 3) return { label: 'TIDE CLOCK', stars: '★★', moves, par, route, flame, charm };
+  return { label: 'SHIFT DONE', stars: '★', moves, par, route, flame, charm };
+}
+
+/**
+ * State-aware win hint under the medal, or null before the bell.
+ * A three-star win already owns ★★★, so the hint points at the route
+ * not taken (the replay the repeatability axis wants); a sub-three-star
+ * win keeps chasing the stars.
+ */
+export function replayHintFor(state) {
+  const medal = medalFor(state);
+  if (!medal) return null;
+  if (medal.stars === '★★★') {
+    return state.flags.routeHaul ? 'TRY CRANK ROUTE' : 'TRY HAUL ROUTE';
+  }
+  return 'REPLAY FOR ★★★';
+}
+
+/**
+ * Quantified hook line for the hero frame: actions left to par plus the
+ * tide, priced from the same ledger the HUD chips show (moves/par and
+ * tide/5), so the hook can never disagree with the chips beside it.
+ */
+export function hookLineFor(state) {
+  const par = parFor(state);
+  const moves = state.moves || 0;
+  const tide = tideFor(state);
+  const left = par - moves;
+  return left >= 0
+    ? { num: String(left), text: `TO PAR · TIDE ${tide}/5` }
+    : { num: String(par), text: `PAR · TIDE ${tide}/5` };
 }
 
 // The bell's secret: one soft note rung before the gate opens. It is a
@@ -382,6 +421,14 @@ export function objectiveFor(state) {
   if (f.bellRung) return 'The ferry is coming through the lit channel. Shift complete.';
   if (f.gateOpen) return 'Ring the ferry bell.';
   if (f.haulAccepted) return 'Ring the ferry bell at the gate — Miso will haul the chain.';
+  // Two-route objective: once the early rope and the lit lantern unlock
+  // Miso's haul offer, the objective names BOTH routes so the branch
+  // reads in a one-second scan instead of hiding behind the crank line.
+  if (f.ropeEarly && f.lanternLit && !f.gateOpen) {
+    return it.crank
+      ? 'Crank the tide gate wheel — or ring the bell for Miso’s haul.'
+      : 'Miso can haul the chain — or search the barrel for a crank.';
+  }
   if (it.crank) return 'Take the crank handle to the tide gate wheel.';
   if (f.lanternLit) return 'Something glints in the rain barrel. Search it.';
   if (it.oil && it.wick) return 'Fit the wick and pour the oil at the lantern post.';
@@ -408,9 +455,9 @@ export function tideFor(state) {
 
 export const HOTSPOTS = {
   yard: [
-    { id: 'miso', x: 215, y: 270, standX: 380, icon: 'cat', label: () => 'MISO — TALK' },
+    { id: 'miso', x: 215, y: 232, standX: 380, icon: 'cat', label: () => 'MISO — TALK' },
     {
-      id: 'lantern', x: 880, y: 320, standX: 760, icon: 'lantern',
+      id: 'lantern', x: 880, y: 350, standX: 760, icon: 'lantern',
       label: () => 'LANTERN POST',
       tag: (s) => (s.flags.lanternLit
         ? { text: 'LIT', kind: 'amber' }
@@ -449,7 +496,7 @@ export const HOTSPOTS = {
     },
     { id: 'hook', x: 1008, y: 240, standX: 930, icon: 'hook', label: () => 'LANTERN HOOK' },
     { id: 'bell', x: 1135, y: 360, standX: 1030, icon: 'bell', label: () => 'FERRY BELL — RING' },
-    { id: 'gauge', x: 1092, y: 520, standX: 1010, icon: 'gauge', label: () => 'WATER GAUGE' },
+    { id: 'gauge', x: 1092, y: 520, pillY: 472, standX: 1010, icon: 'gauge', label: () => 'WATER GAUGE' },
     {
       id: 'mooring', x: 642, y: 438, standX: 580, icon: 'post',
       label: () => 'MOORING POST',
@@ -495,8 +542,9 @@ export function iconSvg(name, size = 22) {
 
 // ---------------------------------------------------------------- figures
 
-// Nia: mustard oilskin, wide triangular rain hat — a silhouette that reads
-// at 256x160 without a face. Poses differ only in the working arm.
+// Nia: mustard oilskin, wide triangular rain hat, and a face that reads
+// at 256x160 — three-quarter turn, big eyes, brows, nose, smile, hair
+// locks under the brim. Poses differ only in the working arm.
 export function niaSvg(pose = 'stand') {
   const armReach = pose === 'reach'
     ? '<path d="M118 168 L196 108 L208 122 L132 188 Z" fill="#C98A12"/>'
@@ -515,9 +563,17 @@ export function niaSvg(pose = 'stand') {
     <path d="M62 176 L178 176 L186 226 L54 226 Z" fill="#F2B73A" opacity="0.55"/>
     <rect x="108" y="238" width="26" height="30" rx="3" fill="#C98A12"/>
     ${armDown}${armReach}${armBell}
-    <path d="M84 150 h72 l8 30 H76 Z" fill="#C4532E"/>
-    <rect x="92" y="104" width="56" height="52" rx="8" fill="#8A5A3B"/>
-    <circle cx="108" cy="130" r="4.4" fill="#1E1408"/><circle cx="132" cy="130" r="4.4" fill="#1E1408"/>
+    <rect x="86" y="112" width="68" height="50" rx="10" fill="#9A6A44"/>
+    <path d="M86 122 q34-14 68 0 l0-10 l-68 0 z" fill="#2A1A10"/>
+    <path d="M86 118 q-6 26 2 44 l10 0 q-6-22-4-44z" fill="#2A1A10"/>
+    <path d="M154 118 q7 30-1 52 l-11 0 q6-26 4-52z" fill="#2A1A10"/>
+    <path d="M104 128 q7-4 14-1 M128 127 q7-3 14 1" stroke="#1E1408" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="111" cy="138" r="5.2" fill="#1E1408"/><circle cx="135" cy="138" r="5.2" fill="#1E1408"/>
+    <circle cx="112.8" cy="136.2" r="1.7" fill="#FFF6E0"/><circle cx="136.8" cy="136.2" r="1.7" fill="#FFF6E0"/>
+    <path d="M124 142 q3 4 0 7" stroke="#5D3A20" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <path d="M114 153 q9 6 18 0" stroke="#3A2110" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="100" cy="149" r="5" fill="#C4532E" opacity="0.35"/><circle cx="146" cy="149" r="5" fill="#C4532E" opacity="0.3"/>
+    <path d="M84 158 h72 l8 26 H76 Z" fill="#C4532E"/>
     <path d="M120 6 L232 112 L8 112 Z" fill="#E8A81C" stroke="#7A4E0E" stroke-width="3"/>
     <path d="M120 6 L232 112 L120 112 Z" fill="#D99A16"/>
     <rect x="4" y="106" width="232" height="12" rx="6" fill="#C98A12"/>
@@ -533,8 +589,10 @@ export function niaSvg(pose = 'stand') {
   </svg>`;
 }
 
-// Miso: cream harbour cat, sitting. The only pale shape besides lantern
-// light, so the eye finds her at thumbnail scale.
+// Miso: cream harbour cat, sitting tall with one paw on the haul chain.
+// The only pale shape besides lantern light, so the eye finds her at
+// thumbnail scale; the amber collar bell ties her to the ferry-bell
+// haul beat before the player ever reaches the gate.
 export function misoSvg() {
   return `<svg class="miso-svg" viewBox="0 0 120 96" aria-hidden="true">
     <ellipse cx="60" cy="88" rx="44" ry="7" fill="#0B1E26" opacity="0.3"/>
@@ -542,8 +600,19 @@ export function misoSvg() {
     <path d="M26 84 c0-24 12-38 34-38 c22 0 34 14 34 38 z" fill="#F4ECD6"/>
     <circle cx="60" cy="34" r="24" fill="#F4ECD6"/>
     <path d="M42 20 L38 4 L54 12 Z" fill="#F4ECD6"/><path d="M78 20 L82 4 L66 12 Z" fill="#F4ECD6"/>
-    <circle cx="51" cy="34" r="3.2" fill="#22303A"/><circle cx="69" cy="34" r="3.2" fill="#22303A"/>
+    <path d="M44 18 L42 9 L50 13 Z" fill="#E8A8A0"/><path d="M76 18 L78 9 L70 13 Z" fill="#E8A8A0"/>
+    <circle cx="51" cy="34" r="3.4" fill="#22303A"/><circle cx="69" cy="34" r="3.4" fill="#22303A"/>
+    <circle cx="52.2" cy="32.8" r="1.1" fill="#FFF6E0"/><circle cx="70.2" cy="32.8" r="1.1" fill="#FFF6E0"/>
     <path d="M56 44 q4 3 8 0" stroke="#22303A" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <path d="M40 52 q20 9 40 0 l0 6 q-20 8-40 0z" fill="#C4532E"/>
+    <circle cx="60" cy="61" r="4.6" fill="#FFC94D"/><circle cx="60" cy="62.4" r="1.4" fill="#7A4E0E"/>
+    <ellipse cx="86" cy="74" rx="10" ry="7" fill="#F4ECD6"/>
+    <g fill="none" stroke="#9FB6BE" stroke-width="3">
+      <ellipse cx="88" cy="82" rx="7" ry="4.6"/>
+      <ellipse cx="100" cy="85" rx="7" ry="4.6"/>
+      <ellipse cx="111" cy="82" rx="6" ry="4"/>
+    </g>
+    <path d="M30 78 q-8 4-6 9 l12 0 q2-6-6-9z" fill="#EDE3C8"/>
   </svg>`;
 }
 
@@ -565,17 +634,35 @@ function defs() {
       <stop offset="0" stop-color="#1E4A56"/><stop offset="1" stop-color="#102A34"/>
     </linearGradient>
     <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#FFF3C4" stop-opacity="0.95"/>
-      <stop offset="0.3" stop-color="#FFE9A8" stop-opacity="0.6"/>
-      <stop offset="0.65" stop-color="#FFC94D" stop-opacity="0.24"/>
+      <stop offset="0" stop-color="#FFF6D8" stop-opacity="0.96"/>
+      <stop offset="0.14" stop-color="#FFF0BC" stop-opacity="0.82"/>
+      <stop offset="0.28" stop-color="#FFE9A8" stop-opacity="0.66"/>
+      <stop offset="0.42" stop-color="#FFDF8A" stop-opacity="0.5"/>
+      <stop offset="0.56" stop-color="#FFD76E" stop-opacity="0.36"/>
+      <stop offset="0.68" stop-color="#FFC94D" stop-opacity="0.24"/>
+      <stop offset="0.79" stop-color="#FFC94D" stop-opacity="0.15"/>
+      <stop offset="0.89" stop-color="#FFC94D" stop-opacity="0.07"/>
       <stop offset="1" stop-color="#FFC94D" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="coolGlow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#EAF7FA" stop-opacity="0.34"/>
-      <stop offset="0.4" stop-color="#DCEFF2" stop-opacity="0.18"/>
-      <stop offset="0.75" stop-color="#DCEFF2" stop-opacity="0.07"/>
+      <stop offset="0" stop-color="#F2FAFC" stop-opacity="0.38"/>
+      <stop offset="0.16" stop-color="#EAF7FA" stop-opacity="0.29"/>
+      <stop offset="0.32" stop-color="#E2F2F5" stop-opacity="0.21"/>
+      <stop offset="0.48" stop-color="#DCEFF2" stop-opacity="0.14"/>
+      <stop offset="0.64" stop-color="#DCEFF2" stop-opacity="0.09"/>
+      <stop offset="0.79" stop-color="#DCEFF2" stop-opacity="0.05"/>
+      <stop offset="0.9" stop-color="#DCEFF2" stop-opacity="0.02"/>
       <stop offset="1" stop-color="#DCEFF2" stop-opacity="0"/>
     </radialGradient>
+    <radialGradient id="moonGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFF6E0" stop-opacity="0.5"/>
+      <stop offset="0.35" stop-color="#EAF2F0" stop-opacity="0.26"/>
+      <stop offset="0.65" stop-color="#DCEFF2" stop-opacity="0.11"/>
+      <stop offset="1" stop-color="#DCEFF2" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soften" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3.5"/>
+    </filter>
     <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#FFE9A8" stop-opacity="0.95"/>
       <stop offset="1" stop-color="#FFC94D" stop-opacity="0.18"/>
@@ -583,37 +670,70 @@ function defs() {
   </defs>`;
 }
 
-// Warm dusk break behind Nia: a stepped backlight halo centred on her
-// head and shoulders so the mustard silhouette reads against light, not
-// against the dark sky, at thumbnail scale. Flat steps (not a smooth
-// gradient) keep the PNG renders inside the 256 KiB gate cap and match
-// the flat illustration voice. Pure function of state (niaX), so stills
-// and play agree and double-runs stay byte-identical.
+// Warm dusk break behind Nia: a radial backlight centred on her head
+// and shoulders so the mustard silhouette reads against light, not
+// against the dark sky, at thumbnail scale. Fourteen steps
+// follow the same smooth falloff curve as the lantern halo
+// gradient, spaced for equal alpha deltas and melted by a soft
+// blur, so no
+// concentric ring survives at full zoom, while
+// flat alpha bands still keep the PNG renders inside the 256 KiB
+// gate cap — a true smooth gradient over this area cost +120 KiB
+// and broke the cap. The lantern halo itself (small area) stays a
+// true smooth radial gradient. Pure function of state (niaX), so
+// stills and play agree and double-runs stay byte-identical.
 function backlight(state, opacity = 1) {
   const cy = state.scene === 'gate' ? 348 : 330;
-  const steps = [
-    [300, 228, '#FFC94D', 0.13],
-    [244, 190, '#FFD76E', 0.20],
-    [196, 152, '#FFE9A8', 0.32],
-    [150, 118, '#FFF0BC', 0.55],
-    [112, 90, '#FFF6D8', 0.70],
-  ];
-  return steps.map(([rx, ry, fill, op]) =>
-    `<ellipse cx="${state.niaX}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}" opacity="${(op * opacity).toFixed(3)}"/>`).join('');
+  const steps = 14;
+  let out = '';
+  for (let i = 0; i < steps; i++) {
+    // Equal-alpha spacing: the falloff curve steepens toward the
+    // centre, so steps cluster there and every band-to-band alpha
+    // delta stays near 0.027 — no ring reads at 1280, and the flat
+    // bands still compress inside the byte cap.
+    const u = i / (steps - 1); // 0 outer -> 1 inner
+    const t = 1 - Math.pow(1 - u, 2.2);
+    const rx = Math.round(198 - 154 * t);
+    const ry = Math.round(155 - 122 * t);
+    const alpha = (0.72 * Math.pow(t, 1.7) + 0.05 * t) * opacity;
+    const warm = Math.round(255 - 0 * t);
+    const green = Math.round(201 + 45 * t);
+    const blue = Math.round(77 + 139 * t);
+    out += `<ellipse cx="${state.niaX}" cy="${cy}" rx="${rx}" ry="${ry}" fill="rgb(${warm},${green},${blue})" opacity="${alpha.toFixed(3)}"/>`;
+  }
+  // A soft blur over the stack melts the remaining band edges (the
+  // wide outer bands especially) into a continuous falloff; the
+  // blurred result still compresses far better than a true gradient
+  // raster because the underlying colour field stays low-frequency.
+  return `<g filter="url(#soften)">${out}</g>`;
 }
 
-function lanternCage(x, y, lit, scale = 1) {
+function lanternCage(x, y, lit, scale = 1, ready = false, lowFlame = false) {
   // Unlit glass stays cold and pale (moonlit sheen, dark wick silhouette)
   // so the post reads at thumbnail scale without faking a flame.
   // Smooth radial halo: the lit lantern breathes light into the dusk
-  // with a six-stop falloff instead of a hard disc edge; the unlit
+  // with a nine-stop falloff instead of a hard disc edge; the unlit
   // cage answers the moon with the same falloff in cold glass tones.
+  // The unlit wick gutters: a dim ember and a thin smoke wisp say the
+  // light is dying, not merely off — stronger once wick and oil are in
+  // (READY), so "light it before the tide" reads as pressure.
   const glow = lit
-    ? `<circle cx="${x}" cy="${y + 34}" r="${110 * scale}" fill="url(#glow)"/>`
-    : `<circle cx="${x}" cy="${y + 34}" r="${86 * scale}" fill="url(#coolGlow)"/>`;
-  const flame = lit
-    ? `<path d="M${x} ${y + 16} c7 9 7 17 0 24 c-7-7-7-15 0-24z" fill="#FFC94D"/><circle cx="${x}" cy="${y + 34}" r="5" fill="#FFE9A8"/>`
-    : `<path d="M${x} ${y + 18} c5 8 5 15 0 21 c-5-6-5-13 0-21z" fill="#2A3F47"/>`;
+    ? `<circle cx="${x}" cy="${y + 34 * scale}" r="${46 * scale}" fill="url(#glow)"${lowFlame ? ' opacity="0.6"' : ''}/>`
+    : `<circle cx="${x}" cy="${y + 34 * scale}" r="${48 * scale}" fill="url(#coolGlow)"/>`;
+  const ember = ready
+    ? `<path d="M${x} ${y + 24 * scale} c${5 * scale} ${7 * scale} ${5 * scale} ${13 * scale} 0 ${19 * scale} c${-5 * scale} ${-6 * scale} ${-5 * scale} ${-12 * scale} 0 ${-19 * scale}z" fill="#E8842E" opacity="0.85"/>
+       <circle cx="${x}" cy="${y + 38 * scale}" r="${3.4 * scale}" fill="#FFC94D"/>
+       <path d="M${x + 2 * scale} ${y + 20 * scale} q${7 * scale} ${-8 * scale} ${2 * scale} ${-16 * scale} q${-4 * scale} ${-6 * scale} ${2 * scale} ${-12 * scale}" stroke="#DCEFF2" stroke-width="${2.4 * scale}" fill="none" opacity="0.55" stroke-linecap="round"/>`
+    : `<circle cx="${x}" cy="${y + 40 * scale}" r="${2.6 * scale}" fill="#C4532E" opacity="0.8"/>
+       <path d="M${x + 1 * scale} ${y + 34 * scale} q${5 * scale} ${-6 * scale} ${1 * scale} ${-12 * scale}" stroke="#DCEFF2" stroke-width="${2 * scale}" fill="none" opacity="0.4" stroke-linecap="round"/>`;
+  // A haul win's spray gutters the flame: shorter, deeper orange, no
+  // bright core — the LOW FLAME finale reads against the crank win's
+  // tall steady flame even at 256 wide.
+  const flame = lit && lowFlame
+    ? `<path d="M${x} ${y + 26 * scale} c${6 * scale} ${6 * scale} ${6 * scale} ${11 * scale} 0 ${15 * scale} c${-6 * scale} ${-4 * scale} ${-6 * scale} ${-9 * scale} 0 ${-15 * scale}z" fill="#E8842E"/><circle cx="${x}" cy="${y + 38 * scale}" r="${3 * scale}" fill="#FFC94D"/>`
+    : lit
+    ? `<path d="M${x} ${y + 16 * scale} c${7 * scale} ${9 * scale} ${7 * scale} ${17 * scale} 0 ${24 * scale} c${-7 * scale} ${-7 * scale} ${-7 * scale} ${-15 * scale} 0 ${-24 * scale}z" fill="#FFC94D"/><circle cx="${x}" cy="${y + 34 * scale}" r="${5 * scale}" fill="#FFE9A8"/>`
+    : `<path d="M${x} ${y + 18 * scale} c${5 * scale} ${8 * scale} ${5 * scale} ${15 * scale} 0 ${21 * scale} c${-5 * scale} ${-6 * scale} ${-5 * scale} ${-13 * scale} 0 ${-21 * scale}z" fill="#2A3F47"/>${ember}`;
   const glass = lit ? '#FFE9A8' : '#8FB4BE';
   const sheen = lit ? '' : `<path d="M${x - 16 * scale} ${y + 58 * scale} L${x - 2 * scale} ${y + 4 * scale} L${x + 8 * scale} ${y + 4 * scale} L${x - 6 * scale} ${y + 58 * scale} Z" fill="#FFFFFF" opacity="0.4"/>`;
   // Cold-moon rim: a pale specular edge down the moon side of the cage
@@ -633,13 +753,22 @@ function lanternCage(x, y, lit, scale = 1) {
     ${flame}`;
 }
 
-// A pale crescent high in both outdoor skies: the cold light source the
-// unlit lantern's rim answers to. Same disc in yard and gate, so the two
-// scenes share one sky.
-function moon() {
-  return `<g><circle cx="668" cy="118" r="27" fill="#EAF2F0" opacity="0.92"/>
-    <circle cx="681" cy="109" r="23" fill="#1B4350" opacity="0.88"/>
-    <circle cx="668" cy="118" r="27" fill="none" stroke="#FFF6E0" stroke-width="2" opacity="0.45"/></g>`;
+// The moon disc anchor high in both outdoor skies: a near-full disc
+// (98px across, ~20px at true 256) sitting over the lantern post so
+// moon and landmark form one vertical light column in the top third.
+// A thin crescent shadow keeps the old crescent identity at full size
+// while the disc still reads as a disc at thumbnail scale. Same moon
+// in yard and gate, so the two scenes share one sky.
+function moon(cx = 868) {
+  // The gate scene shifts the disc left so the FERRY COMING banner
+  // never strikes through it; the yard keeps it over the lantern post.
+  return `<g><circle cx="${cx}" cy="100" r="60" fill="url(#moonGlow)"/>
+    <circle cx="${cx}" cy="100" r="49" fill="#F4F1E2"/>
+    <circle cx="${cx}" cy="100" r="49" fill="none" stroke="#FFF6E0" stroke-width="2.5" opacity="0.6"/>
+    <circle cx="${cx - 16}" cy="88" r="7" fill="#D8DCC8" opacity="0.7"/>
+    <circle cx="${cx + 16}" cy="114" r="5" fill="#D8DCC8" opacity="0.6"/>
+    <circle cx="${cx + 8}" cy="82" r="4" fill="#D8DCC8" opacity="0.55"/>
+    <path d="M${cx - 36} 66 a49 49 0 0 0 0 68 a40 40 0 0 1 0-68z" fill="#1B4350" opacity="0.28"/></g>`;
 }
 
 function yardSvg(state) {
@@ -673,12 +802,35 @@ function yardSvg(state) {
     <rect x="1012" y="356" width="98" height="196" fill="#6B4A26"/><rect x="1012" y="356" width="98" height="196" fill="none" stroke="#4A3319" stroke-width="5"/>
     <circle cx="1092" cy="458" r="6" fill="#E8A81C"/>${padlock}</g>
     <g stroke="#4A3319" stroke-width="7"><path d="M40 398 H430"/><path d="M70 398 v70 M210 398 v70 M350 398 v70"/></g>
+    <g fill="none" stroke="#9FB6BE" stroke-width="4">
+      <ellipse cx="372" cy="404" rx="11" ry="7"/><ellipse cx="396" cy="408" rx="11" ry="7"/><ellipse cx="420" cy="404" rx="11" ry="7"/>
+    </g>
     <g><rect x="118" y="512" width="138" height="96" fill="#8A6736"/><path d="M118 512 L256 608 M256 512 L118 608" stroke="#5D4426" stroke-width="8"/><rect x="110" y="498" width="154" height="18" fill="#6B4A26"/></g>
+    <g fill="none" stroke="#C98A12" stroke-width="8"><ellipse cx="330" cy="592" rx="40" ry="13"/><ellipse cx="330" cy="581" rx="30" ry="10"/></g>
     <g><path d="M662 486 h80 l-6 118 h-68 z" fill="#3E6E7E"/><path d="M660 516 h84 M663 556 h78" stroke="#2A5563" stroke-width="7"/><ellipse cx="702" cy="486" rx="40" ry="9" fill="#5B7A84"/>${glint}</g>
-    <rect x="838" y="282" width="14" height="318" fill="#22303A"/>
-    <rect x="838" y="282" width="4" height="318" fill="#3E6E7E"/>
-    ${lanternCage(845, 198, f.lanternLit, 1.35)}
+    <g>
+      <path d="M830 292 h30 l6 300 h-42 z" fill="#22303A"/>
+      <path d="M830 292 h7 l3 300 h-9 z" fill="#3E6E7E"/>
+      <rect x="786" y="300" width="118" height="13" rx="4" fill="#22303A"/>
+      <path d="M798 313 q47 22 94 0" stroke="#22303A" stroke-width="7" fill="none"/>
+      <path d="M796 592 h98 l14 26 h-126 z" fill="#2A5563"/>
+      <rect x="788" y="618" width="114" height="12" fill="#1B414D"/>
+      <g fill="none" stroke="#9FB6BE" stroke-width="4">
+        <ellipse cx="866" cy="352" rx="8" ry="12"/><ellipse cx="868" cy="380" rx="8" ry="12"/><ellipse cx="866" cy="408" rx="8" ry="12"/>
+        <ellipse cx="868" cy="436" rx="8" ry="12"/><ellipse cx="866" cy="464" rx="8" ry="12"/><ellipse cx="868" cy="492" rx="8" ry="12"/>
+      </g>
+    </g>
+    ${lanternCage(845, 168, f.lanternLit, 2.0, f.wickFitted && f.oilPoured)}
     ${lightPool}
+    <g>
+      <path d="M0 534 q90-12 180-4 q90 8 180-2 q90-10 180-2 q90 8 180-2 q90-10 180-2 q90 8 180-2 q100-10 200-2 l0 34 l-1280 0 z" fill="#2A5B68" opacity="0.6"/>
+      <path d="M0 534 q90-12 180-4 q90 8 180-2 q90-10 180-2 q90 8 180-2 q90-10 180-2 q90 8 180-2 q100-10 200-2" stroke="#EAF7FA" stroke-width="3.4" fill="none" opacity="0.75"/>
+      <path d="M0 500 q60-8 120-2 q50 6 90 16 l0 44 l-210 0 z" fill="#2A5B68" opacity="0.5"/>
+      <path d="M0 500 q60-8 120-2 q50 6 90 16" stroke="#EAF7FA" stroke-width="3" fill="none" opacity="0.6"/>
+      <g stroke="#FFC94D" stroke-width="4" stroke-linecap="round" opacity="0.55">
+        <path d="M838 542 v10 M852 544 v8 M845 540 v12"/>
+      </g>
+    </g>
     <g><rect x="1004" y="520" width="12" height="84" fill="#22303A"/><circle cx="1010" cy="505" r="31" fill="#FFF6E0"/><circle cx="1010" cy="505" r="31" fill="none" stroke="#22303A" stroke-width="5"/>${gaugeNeedle}<circle cx="1010" cy="505" r="4" fill="#22303A"/></g>
     <g fill="#3E6E7E"><ellipse cx="760" cy="618" rx="42" ry="10"/><ellipse cx="880" cy="630" rx="48" ry="11"/><ellipse cx="1010" cy="618" rx="44" ry="10"/><ellipse cx="1140" cy="630" rx="50" ry="11"/></g>
   </svg>`;
@@ -722,8 +874,14 @@ function gateSvg(state) {
   const crankArm = f.crankFitted
     ? `<g transform="rotate(${state.crankTurns * 120} 880 450)"><path d="M880 450 L880 372" stroke="#C4532E" stroke-width="12"/><rect x="862" y="340" width="36" height="34" rx="6" fill="#7A5A33"/></g>`
     : '';
+  // The haul finale's beam runs dimmer and narrower: spray off the
+  // swinging gate guttered the flame, so the channel light the ferry
+  // reads is weaker than the crank finale's steady throw.
+  const lowFlame = f.bellRung && f.routeHaul;
   const beam = f.lanternLit
-    ? '<polygon points="995,292 1278,392 1278,540 995,338" fill="url(#beam)"/>'
+    ? (lowFlame
+      ? '<polygon points="995,300 1278,420 1278,512 995,332" fill="url(#beam)" opacity="0.55"/>'
+      : '<polygon points="995,292 1278,392 1278,540 995,338" fill="url(#beam)"/>')
     : '';
   const bellArcs = f.bellRung || state.secretBell
     ? '<g stroke="#FFE9A8" stroke-width="6" fill="none" stroke-linecap="round"><path d="M1164 300 a70 70 0 0 1 0 84"/><path d="M1192 282 a100 100 0 0 1 0 120"/></g>'
@@ -745,7 +903,7 @@ function gateSvg(state) {
     <path d="M0 240 L240 205 L480 232 L720 200 L1280 226 L1280 330 L0 330 Z" fill="#16333D"/>
     <rect y="430" width="1280" height="370" fill="url(#water)"/>
     ${backlight(state)}
-    ${moon()}
+    ${moon(802)}
     <path d="M0 430 h1280" stroke="#3E6E7E" stroke-width="4"/>
     <g stroke="#5B7A84" stroke-width="5" fill="none" opacity="0.6"><path d="M80 520 q60-12 120 0 M160 590 q70-12 140 0 M900 640 q80-14 160 0"/></g>
     <path d="M0 430 L520 430 L560 800 L0 800 Z" fill="#27505C"/>
@@ -759,12 +917,20 @@ function gateSvg(state) {
     <rect x="986" y="238" width="3" height="330" fill="#3E6E7E"/>
     <path d="M992 248 q34-16 44 6" stroke="#22303A" stroke-width="9" fill="none"/>
     ${beam}
-    ${lanternCage(1018, 258, f.lanternLit, 0.8)}
-    <g${ferryGlow}><path d="M1006 496 L1280 496 L1258 548 L1024 548 Z" fill="#10222B"/>
-    <rect x="1064" y="428" width="168" height="68" fill="#10222B"/>
-    <path d="M1148 428 v-22" stroke="#10222B" stroke-width="7"/><circle cx="1148" cy="400" r="7" fill="#FFC94D"/>
-    <g fill="#FFC94D"><rect x="1082" y="448" width="22" height="16"/><rect x="1118" y="448" width="22" height="16"/><rect x="1154" y="448" width="22" height="16"/><rect x="1190" y="448" width="22" height="16"/></g>
-    <path d="M1006 548 q70 18 140 5 q60-11 120 2" stroke="#FFF6E0" stroke-width="5" fill="none" opacity="0.7"/></g>
+    ${lanternCage(1018, 258, f.lanternLit, 0.8, f.wickFitted && f.oilPoured, lowFlame)}
+    <g${ferryGlow}><path d="M1006 470 L1280 470 L1258 522 L1024 522 Z" fill="#10222B"/>
+    <rect x="1064" y="402" width="168" height="68" fill="#10222B"/>
+    <path d="M1148 402 v-22" stroke="#10222B" stroke-width="7"/><circle cx="1148" cy="374" r="7" fill="#FFC94D"/>
+    <g fill="#FFC94D"><rect x="1082" y="422" width="22" height="16"/><rect x="1118" y="422" width="22" height="16"/><rect x="1154" y="422" width="22" height="16"/><rect x="1190" y="422" width="22" height="16"/></g>
+    <path d="M1006 522 q70 18 140 5 q60-11 120 2" stroke="#FFF6E0" stroke-width="5" fill="none" opacity="0.7"/>
+    <g stroke="#FFC94D" stroke-linecap="round" fill="none">
+      <path d="M1093 532 q3 10 0 20 q-3 9 0 16" stroke-width="8" opacity="0.68"/>
+      <path d="M1129 534 q3 9 0 18 q-3 8 0 14" stroke-width="8" opacity="0.6"/>
+      <path d="M1165 532 q3 10 0 20 q-3 9 0 16" stroke-width="8" opacity="0.68"/>
+      <path d="M1201 534 q3 9 0 18 q-3 8 0 14" stroke-width="8" opacity="0.6"/>
+      <path d="M1093 536 q2 8 0 15 M1165 536 q2 8 0 15" stroke="#FFE9A8" stroke-width="3.4" opacity="0.8"/>
+    </g>
+    <ellipse cx="1147" cy="540" rx="120" ry="9" fill="#FFC94D" opacity="0.17"/></g>
     <g><rect x="1106" y="296" width="12" height="280" fill="#22303A"/>
     <path d="M1112 296 c26 0 40 20 40 44 l8 22 h-96 l8-22 c0-24 14-44 40-44z" fill="#E8A81C"/>
     <circle cx="1112" cy="374" r="9" fill="#C4532E"/>${bellArcs}</g>

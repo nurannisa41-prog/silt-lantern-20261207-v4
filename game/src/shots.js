@@ -77,6 +77,45 @@ export const SHOTS = {
     niaPose: 'bell',
     rainTicks: 40,
   },
+  // Probe-only win states (never in shots.json, never dossier frames):
+  // the state-aware replay hint must read TRY HAUL ROUTE on a crank
+  // three-star win and REPLAY FOR ★★★ on a sub-three-star win. The
+  // climax dossier frame covers the third state (haul three-star →
+  // TRY CRANK ROUTE). tests/r3-probe.mjs stages these two.
+  wincrank: {
+    file: 'probe-wincrank.png',
+    label: 'PROBE WIN CRANK',
+    actions: [
+      'search_crate', 'unlock_shed', 'enter_shed', 'take_oil', 'take_wick',
+      'exit_shed', 'fit_wick', 'pour_oil', 'light_lantern', 'search_barrel',
+      'goto_gate', 'fit_crank', 'crank_wheel', 'crank_wheel', 'crank_wheel',
+      'ring_bell',
+    ],
+    select: null,
+    dialogueFrom: 15,
+    popFrom: null,
+    banner: 'FERRY COMING',
+    niaX: 392,
+    niaPose: 'bell',
+    rainTicks: 40,
+  },
+  win2star: {
+    file: 'probe-win2star.png',
+    label: 'PROBE WIN 2STAR',
+    actions: [
+      'search_crate', 'unlock_shed', 'enter_shed', 'take_oil', 'take_wick',
+      'take_rope', 'exit_shed', 'fit_wick', 'pour_oil', 'light_lantern',
+      'search_barrel', 'goto_gate', 'fit_crank', 'crank_wheel', 'crank_wheel',
+      'crank_wheel', 'tie_rope', 'ring_bell',
+    ],
+    select: null,
+    dialogueFrom: 17,
+    popFrom: null,
+    banner: 'FERRY COMING',
+    niaX: 392,
+    niaPose: 'bell',
+    rainTicks: 40,
+  },
 };
 
 export const SHOT_ORDER = ['hero', 'feedback', 'dialogue', 'climax'];

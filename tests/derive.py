@@ -36,9 +36,9 @@ def audit(out_dir: Path) -> None:
     for file_name, name, _label in SHOTS:
         src = Image.open(REPO / "screenshots" / file_name).convert("RGB")
         frames[name] = src
-        src.save(out_dir / f"candidate-{name}-1280-v3.png")
-        src.resize((768, 480), Image.LANCZOS).save(out_dir / f"candidate-{name}-768-v3.png")
-        src.resize((256, 160), Image.LANCZOS).save(out_dir / f"candidate-{name}-256-v3.png")
+        src.save(out_dir / f"candidate-{name}-1280-v4.png")
+        src.resize((768, 480), Image.LANCZOS).save(out_dir / f"candidate-{name}-768-v4.png")
+        src.resize((256, 160), Image.LANCZOS).save(out_dir / f"candidate-{name}-256-v4.png")
 
     # Contact sheet: 2x2 at 384x240 with a label bar over each frame.
     cell_w, cell_h, label_h = 384, 240, 26
@@ -49,7 +49,7 @@ def audit(out_dir: Path) -> None:
         y = (i // 2) * (cell_h + label_h)
         draw.text((x + 8, y + 6), label, fill=(255, 246, 224))
         sheet.paste(frames[name].resize((cell_w, cell_h), Image.LANCZOS), (x, y + label_h))
-    sheet.save(out_dir / "candidate-contact-v3.png")
+    sheet.save(out_dir / "candidate-contact-v4.png")
 
     # True-size grid: the four frames at exactly 256x160, nothing scaled.
     grid = Image.new("RGB", (512, 320), (10, 28, 36))
@@ -57,7 +57,7 @@ def audit(out_dir: Path) -> None:
         x = (i % 2) * 256
         y = (i // 2) * 160
         grid.paste(frames[name].resize((256, 160), Image.LANCZOS), (x, y))
-    grid.save(out_dir / "candidate-grid256-v3.png")
+    grid.save(out_dir / "candidate-grid256-v4.png")
     print(f"audit derivatives written to {out_dir}")
 
 

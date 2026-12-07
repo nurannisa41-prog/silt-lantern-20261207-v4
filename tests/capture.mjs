@@ -71,9 +71,16 @@ function overlapArea(a, b) {
 
 const TEXT_PREFIXES = ['pill:', 'nav:', 'marker:', 'slot:'];
 const TEXT_NAMES = new Set([
-  'tide-chip', 'journal-chip', 'objective', 'undo', 'reset', 'banner',
-  'cursor-pill', 'dialogue', 'replies', 'inventory', 'selected-pill', 'pop',
+  'tide-chip', 'journal-chip', 'actions-chip', 'objective', 'undo', 'reset', 'banner',
+  'medal', 'route-badge', 'replay-hint', 'hook-pill', 'cursor-pill', 'dialogue', 'replies', 'inventory', 'selected-pill', 'pop',
 ]);
+
+// Safe-margin rule: every text-bearing rect keeps at least 8px inside
+// the 1280x800 stage on every side, so no gold pill can clip at a frame
+// edge. The inventory strip is full-bleed by design and exempt as a
+// container; the slots inside it are checked individually.
+const SAFE_MARGIN = 8;
+const MARGIN_EXEMPT = new Set(['inventory']);
 const isText = (name) => TEXT_NAMES.has(name) || TEXT_PREFIXES.some((p) => name.startsWith(p));
 const ALLOWED = new Set([
   'dialogue|replies', 'replies|dialogue',
@@ -107,10 +114,17 @@ async function probeShot(shot) {
       if (area > 4) failures.push(`${ink.name} overlaps ${r.name} by ${area}px2`);
     }
   }
+  for (const r of textRects) {
+    if (MARGIN_EXEMPT.has(r.name)) continue;
+    if (r.x < SAFE_MARGIN || r.y < SAFE_MARGIN
+      || r.x + r.w > 1280 - SAFE_MARGIN || r.y + r.h > 800 - SAFE_MARGIN) {
+      failures.push(`${r.name} breaks ${SAFE_MARGIN}px safe margin: x=${r.x} y=${r.y} w=${r.w} h=${r.h}`);
+    }
+  }
   const head = byName.get('nia-head');
   if (head) {
     for (const r of textRects) {
-      if (!/^(pill:|nav:|marker:)/.test(r.name) && !['pop', 'cursor-pill', 'banner'].includes(r.name)) continue;
+      if (!/^(pill:|nav:|marker:)/.test(r.name) && !['pop', 'cursor-pill', 'banner', 'hook-pill'].includes(r.name)) continue;
       const area = overlapArea(head, r);
       if (area > 4) failures.push(`${r.name} covers nia-head by ${area}px2`);
     }
@@ -132,11 +146,11 @@ try {
   for (const shot of manifest.shots) {
     const out = join(shotsDir, shot.file);
     await chrome([`--screenshot=${out}`, `http://localhost:${PORT}/${shot.query}`]);
-    let bytes = statSync(out).size;
-    if (bytes > MAX_BYTES) {
-      await execFileAsync('python3', [join(here, 'derive.py'), '--optimize', out], { encoding: 'utf8' });
-      bytes = statSync(out).size;
-    }
+    // Always lossless-re-encode: the dialogue frame's cap margin is
+    // thin enough that the optimizer's few KB are part of the gate,
+    // and a deterministic re-encode keeps double-runs byte-identical.
+    await execFileAsync('python3', [join(here, 'derive.py'), '--optimize', out], { encoding: 'utf8' });
+    const bytes = statSync(out).size;
     const failures = await probeShot(shot);
     console.log(`${shot.file}: ${bytes} bytes${bytes > MAX_BYTES ? ' OVER CAP' : ''}; probe ${failures.length === 0 ? 'clean' : 'FAIL'}`);
     for (const f of failures) console.log(`  ${f}`);

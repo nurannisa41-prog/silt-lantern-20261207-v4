@@ -13,6 +13,7 @@ import {
   PAR_ACTIONS,
   SECRET_BELL_POP,
   SLOT_ORDER,
+  hookLineFor,
   iconSvg,
   itemTag,
   journalCount,
@@ -20,6 +21,8 @@ import {
   misoSvg,
   niaSvg,
   objectiveFor,
+  parFor,
+  replayHintFor,
   sceneSvg,
   tideFor,
 } from './scenes.js';
@@ -53,6 +56,9 @@ const el = {
   journalBadge: document.getElementById('journal-badge'),
   actionsNum: document.getElementById('actions-num'),
   medal: document.getElementById('medal'),
+  routeBadge: document.getElementById('route-badge'),
+  replayHint: document.getElementById('replay-hint'),
+  hookPill: document.getElementById('hook-pill'),
   objective: document.getElementById('objective'),
   undo: document.getElementById('undo'),
   reset: document.getElementById('reset'),
@@ -90,7 +96,7 @@ function buildBurst(seed, blockers) {
   const ink = [{ name: 'burst-star', x: bx - 46, y: by - 46, w: 92, h: 92 }];
   let dots = '';
   let kept = 0;
-  for (let i = 0; i < 60 && kept < 18; i++) {
+  for (let i = 0; i < 60 && kept < 14; i++) {
     const angle = rainNext(rs) * Math.PI * 2;
     const dist = 54 + rainNext(rs) * 34;
     const r = 2.4 + rainNext(rs) * 3;
@@ -250,8 +256,12 @@ function renderCursorPill() {
     return;
   }
   el.cursorPill.innerHTML = `${iconSvg(ITEMS[state.selected].icon, 18)}<span>Use ${ITEMS[state.selected].name} →</span>`;
-  el.cursorPill.style.left = `${target.x - 190}px`;
-  el.cursorPill.style.top = `${target.y - 155}px`;
+  // Clamp the pill centre so the gold pill always keeps an 8px safe
+  // margin inside the stage, whatever hotspot it anchors to.
+  const pillX = Math.min(1140, Math.max(140, target.x - 190));
+  const pillY = Math.min(760, Math.max(40, target.y - 155));
+  el.cursorPill.style.left = `${pillX}px`;
+  el.cursorPill.style.top = `${pillY}px`;
   el.cursorPill.hidden = false;
 }
 
@@ -265,11 +275,16 @@ function renderDialogue() {
   for (const btn of el.replies.querySelectorAll('[data-reply]')) {
     btn.addEventListener('click', () => {
       const reply = (state.dialogue.replies || [])[Number(btn.dataset.reply)];
-      if (reply) {
-        state = cloneState(state);
-        state.dialogue = reply.reply;
-        render();
+      if (!reply) return;
+      // A reply can carry a real engine action — Miso's haul offer is
+      // accepted here, so the branch point lives in the dialogue.
+      if (reply.actionId) {
+        playResolution({ actionId: reply.actionId });
+        return;
       }
+      state = cloneState(state);
+      state.dialogue = reply.reply;
+      render();
     });
   }
 }
@@ -287,13 +302,29 @@ function render() {
   el.tideNum.textContent = `${tide}/5`;
   el.journalNum.textContent = `${journalCount(state)}/5`;
   el.journalBadge.hidden = !fx.journalBadge;
-  el.actionsNum.textContent = `${state.moves || 0}/${PAR_ACTIONS}`;
+  el.actionsNum.textContent = `${state.moves || 0}/${parFor(state)}`;
   const medal = medalFor(state);
   if (medal) {
-    el.medal.textContent = `${medal.label} ${medal.stars} · ${medal.moves}/${PAR_ACTIONS}`;
+    const charm = medal.charm ? '<span class="charm-badge">♪ LUCK NOTE</span>' : '';
+    el.medal.innerHTML = `${medal.label} ${medal.stars} · ${medal.moves}/${medal.par} · ${medal.flame}${charm}`;
     el.medal.hidden = false;
+    el.routeBadge.textContent = medal.route;
+    el.routeBadge.hidden = false;
+    el.replayHint.textContent = replayHintFor(state);
+    el.replayHint.hidden = false;
   } else {
     el.medal.hidden = true;
+    el.routeBadge.hidden = true;
+    el.replayHint.hidden = true;
+  }
+  // Quantified hook pill: hero-frame only (yard, before the win), priced
+  // from the same moves/par + tide ledger as the chips.
+  if (state.scene === 'yard' && !state.flags.bellRung) {
+    const hook = hookLineFor(state);
+    el.hookPill.innerHTML = `<span class="hook-num">${hook.num}</span><span>${hook.text}</span>`;
+    el.hookPill.hidden = false;
+  } else {
+    el.hookPill.hidden = true;
   }
   el.objective.textContent = objectiveFor(state);
   el.undo.disabled = state.history.length === 0;
@@ -413,6 +444,10 @@ function stageShot() {
     results.push(result);
   }
   s.selected = shot.select || null;
+  // The secret bell note is a click-resolution beat, not an engine
+  // action; staging sets it directly so the climax charm badge shows a
+  // state the player can genuinely reach before the gate opens.
+  if (shot.secretBell) s.secretBell = true;
   s.dialogue = shot.dialogueFrom === 'opening'
     ? OPENING_LINE
     : results[shot.dialogueFrom].dialogue;
@@ -429,7 +464,7 @@ function stageShot() {
   };
   el.stage.classList.add('shot');
   render();
-  drawRain(rainAdvance(cloneRain(state.rain), shot.rainTicks || 40, 90, 1280, 800));
+  drawRain(rainAdvance(cloneRain(state.rain), shot.rainTicks || 40, 64, 1280, 800));
 }
 
 function fitStage() {
@@ -453,9 +488,9 @@ function dumpProbe() {
     const r = node.getBoundingClientRect();
     if (r.width > 0 && r.height > 0) add(node.dataset.probe, r);
   }
-  // Nia's head zone: the hat and face a pill must never cover.
-  rects.push({ name: 'nia-head', x: state.niaX - 116, y: state.scene === 'gate' ? 256 : 238, w: 232, h: 122 });
-  if (state.scene === 'yard') rects.push({ name: 'miso', x: 225, y: 302, w: 120, h: 96 });
+  // Nia's head zone: the hat and full face a pill must never cover.
+  rects.push({ name: 'nia-head', x: state.niaX - 116, y: state.scene === 'gate' ? 256 : 238, w: 232, h: 156 });
+  if (state.scene === 'yard') rects.push({ name: 'miso', x: 195, y: 272, w: 160, h: 128 });
   for (const ink of fx.burstInk || []) rects.push(ink);
   el.probeOut.textContent = JSON.stringify(rects);
 }
@@ -467,5 +502,5 @@ if (shot) {
   render();
   fitStage();
   window.addEventListener('resize', fitStage);
-  setInterval(() => drawRain(rainFrame(state.rain, 90, 1280, 800)), 60);
+  setInterval(() => drawRain(rainFrame(state.rain, 64, 1280, 800)), 60);
 }

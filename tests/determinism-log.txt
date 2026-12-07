@@ -1,4 +1,9 @@
 rain seed-1 pinned first outputs: 0.627074, 0.002736, 0.527447
 rain double-run identical after 40 ticks: true
-main.ts double-run: byte-identical (diff -r out out2 clean, Mon 03:39 WIB, transcript-rescue revision)
-dossier sha256 (both runs): 0ce52e1e8c3893833f58ba7c785504fee06e8542a54759e050b36b38f549c2dc
+main.ts double-run: byte-identical (diff -r out out2 clean, R3 hero-separator branch)
+dossier sha256 (both runs): bc6f1bfb4ac5ccdb520093fe87274134f116783ea2bad04f1993401716e3e95f
+capture double-run sha256 (both runs):
+f4891862681b2b4495dc165021c3b017607b65abe1bd44c2f4073783f9c13e32  screenshots/1-hero.png
+19aed4df6abc7e1cdc6256a2ae01107e1e181c32f2a084c9eeda77acdc0b81a7  screenshots/2-feedback.png
+54a362a54334cd4189b0a3f4a97d1a3cd9e01a51bece40629da52f9a33ce052e  screenshots/3-dialogue.png
+4062c747ba9f563106d204ced03a8b759d290270d5f693b90e6a2760a247090d  screenshots/4-climax.png
