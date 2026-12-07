@@ -57,25 +57,29 @@ html, body {
 
 /* ------------------------------------------------------------ figures */
 
+/* Grounded scale: the keeper stands at ~28% of frame height on the
+   dock beside Miso, inside the lock-house architecture instead of
+   floating as a foreground cutout. Feet stay on the dock surface
+   (y540 yard, y582 shed, y600 gate) at every stand point. */
 #nia {
   position: absolute;
-  width: 240px;
-  height: 350px;
-  top: 232px;
+  width: 154px;
+  height: 224px;
+  top: 358px;
   pointer-events: none;
   transition: left 0.35s ease-in-out;
 }
-#nia .nia-svg { display: block; width: 240px; height: 350px; }
+#nia .nia-svg { display: block; width: 154px; height: 224px; }
 
 #miso {
   position: absolute;
-  width: 160px;
-  height: 128px;
-  left: 195px;
-  top: 272px;
+  width: 120px;
+  height: 96px;
+  left: 300px;
+  top: 444px;
   pointer-events: none;
 }
-#miso .miso-svg { display: block; width: 160px; height: 128px; }
+#miso .miso-svg { display: block; width: 120px; height: 96px; }
 
 /* ------------------------------------------------------------ hotspots */
 
@@ -196,13 +200,21 @@ html, body {
 }
 #tide-chip { left: 24px; }
 #journal-chip { left: 336px; }
-#actions-chip { left: 644px; }
 
-/* The par counter rides smaller than the story chips: a target to chase
-   on replay, not a second headline. */
-.chip-mini { padding: 7px 14px; gap: 9px; }
-.chip-mini .chip-label { font-size: 15px; }
-.chip-mini .chip-num { font-size: 22px; }
+/* Top-left title header: the frame names its place in plain type
+   over the sky, the way the strongest covers in the field do. The
+   quantified read stays in the TIDE and JOURNAL chips above it. */
+#title-header {
+  position: absolute;
+  left: 24px;
+  top: 86px;
+  color: var(--cream);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+  white-space: nowrap;
+  text-shadow: 0 2px 0 rgba(11, 30, 38, 0.85);
+}
 
 .chip-label { font-size: 19px; font-weight: 800; letter-spacing: 1.2px; }
 .chip-num { font-size: 29px; font-weight: 800; color: var(--amber); line-height: 1; }
@@ -232,7 +244,7 @@ html, body {
 #objective {
   position: absolute;
   left: 24px;
-  top: 92px;
+  top: 124px;
   width: 548px;
   padding: 10px 14px;
   border-left: 5px solid var(--mustard);
@@ -346,28 +358,6 @@ html, body {
   white-space: nowrap;
 }
 
-/* Quantified hook pill on the hero frame: actions-to-par plus tide,
-   priced from the HUD ledger. Gold-bordered like the medal so the
-   challenge reads as a signature, inset well inside the safe margin. */
-#hook-pill {
-  position: absolute;
-  left: 1078px;
-  top: 150px;
-  transform: translate(-50%, -50%);
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  padding: 8px 18px;
-  border: 2px solid var(--mustard);
-  border-radius: 999px;
-  background: var(--pill-bg);
-  color: var(--cream);
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: 1px;
-  white-space: nowrap;
-}
-#hook-pill .hook-num { font-size: 24px; color: var(--amber); line-height: 1; }
 
 /* ------------------------------------------------------------ dialogue */
 
@@ -427,21 +417,6 @@ html, body {
   border-top: 2px solid #22303a;
 }
 
-#selected-pill {
-  position: absolute;
-  left: 24px;
-  top: 50%;
-  transform: translateY(-50%);
-  padding: 9px 18px;
-  border: 2px solid rgba(255, 233, 168, 0.55);
-  border-radius: 999px;
-  background: rgba(255, 201, 77, 0.92);
-  color: var(--ink);
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: 0.4px;
-  white-space: nowrap;
-}
 
 #slots {
   position: absolute;

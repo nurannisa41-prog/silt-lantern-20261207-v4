@@ -6,8 +6,10 @@
 //      and only the crank route before that.
 //   2. The win hint is state-aware: TRY HAUL ROUTE on a crank ★★★,
 //      TRY CRANK ROUTE on a haul ★★★, REPLAY FOR ★★★ below ★★★.
-//   3. The quantified hook pill prices moves-to-par + tide from the
-//      same ledger as the HUD chips.
+//   3. The top-left title header names the scene and the HUD stays
+//      decluttered (no hook pill, actions chip, or duplicate
+//      selected-item pill), with TIDE/JOURNAL chips priced from the
+//      same state ledger as the journal beats.
 // DOM probes then stage the dossier frames plus the two probe-only win
 // shots in headless Chrome and assert the rendered text matches the
 // ledger, the halo gradient is a true multi-stop smooth falloff, and
@@ -22,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { applyAction, createState } from '../game/src/engine.js';
 import {
-  hookLineFor, medalFor, objectiveFor, parFor, replayHintFor, tideFor,
+  SCENE_TITLES, journalCount, medalFor, objectiveFor, replayHintFor, tideFor,
 } from '../game/src/scenes.js';
 
 const execFileAsync = promisify(execFile);
@@ -126,17 +128,13 @@ check('two-star win keeps REPLAY FOR ★★★',
 
 check('win hint null before the bell', replayHintFor(offerCrank) === null);
 
-const heroState = play(['search_crate', 'unlock_shed', 'enter_shed', 'take_oil', 'exit_shed']);
-const hook = hookLineFor(heroState);
-check('hook pill prices hero ledger (11 to par, tide 3/5)',
-  hook.num === '11' && hook.text === 'TO PAR · TIDE 3/5'
-    && parFor(heroState) - heroState.moves === 11 && tideFor(heroState) === 3,
-  `${hook.num} ${hook.text} vs moves ${heroState.moves}/${parFor(heroState)} tide ${tideFor(heroState)}/5`);
+check('title header names the lock-house yard',
+  SCENE_TITLES.yard === 'THE SILT LANTERN — Lock-House Yard', SCENE_TITLES.yard);
 
-const hookDialogue = hookLineFor(offerCrank);
-check('hook pill prices dialogue ledger (2 to par, tide 3/5)',
-  hookDialogue.num === '2' && hookDialogue.text === 'TO PAR · TIDE 3/5',
-  `${hookDialogue.num} ${hookDialogue.text}`);
+const heroState = play(['search_crate', 'unlock_shed', 'enter_shed', 'take_oil', 'exit_shed']);
+check('hero chips price the ledger (tide 3/5, journal 2/5)',
+  tideFor(heroState) === 3 && journalCount(heroState) === 2,
+  `tide ${tideFor(heroState)}/5 journal ${journalCount(heroState)}/5`);
 
 // ---------------------------------------------------------- DOM probes
 
@@ -181,21 +179,27 @@ try {
   mkdirSync(auditDir, { recursive: true });
 
   const heroDom = await chrome(['--dump-dom', `http://localhost:${PORT}/?shot=hero&probe=1`]);
-  check('DOM hero hook pill text', /11/.test(heroDom) && heroDom.includes('TO PAR · TIDE 3/5'));
-  check('DOM hero actions chip matches hook ledger',
-    textOf(heroDom, 'actions-num') === '5/16' && textOf(heroDom, 'tide-num') === '3/5',
-    `actions=${textOf(heroDom, 'actions-num')} tide=${textOf(heroDom, 'tide-num')}`);
+  check('DOM hero title header',
+    textOf(heroDom, 'title-header') === 'THE SILT LANTERN — Lock-House Yard',
+    textOf(heroDom, 'title-header'));
+  check('DOM hero HUD decluttered (no hook pill, actions chip, selected pill)',
+    !heroDom.includes('id="hook-pill"') && !heroDom.includes('id="actions-chip"')
+      && !heroDom.includes('id="selected-pill"'));
+  check('DOM hero chips match ledger',
+    textOf(heroDom, 'tide-num') === '3/5' && textOf(heroDom, 'journal-num') === '2/5',
+    `tide=${textOf(heroDom, 'tide-num')} journal=${textOf(heroDom, 'journal-num')}`);
   check('DOM hero objective unchanged (oil line)',
-    (textOf(heroDom, 'objective') || '').startsWith('Pour the oil at the lantern post'),
+    (textOf(heroDom, 'objective') || '').startsWith('Pour the oil at the lantern chamber'),
     textOf(heroDom, 'objective'));
 
   const dialogueDom = await chrome(['--dump-dom', `http://localhost:${PORT}/?shot=dialogue&probe=1`]);
   check('DOM dialogue objective is two-route',
     textOf(dialogueDom, 'objective') === 'Crank the tide gate wheel — or ring the bell for Miso’s haul.',
     textOf(dialogueDom, 'objective'));
-  check('DOM dialogue hook pill (2 to par)',
-    dialogueDom.includes('TO PAR · TIDE 3/5') && textOf(dialogueDom, 'actions-num') === '14/16',
-    `actions=${textOf(dialogueDom, 'actions-num')}`);
+  check('DOM dialogue title header + decluttered HUD',
+    textOf(dialogueDom, 'title-header') === 'THE SILT LANTERN — Lock-House Yard'
+      && !dialogueDom.includes('id="hook-pill"') && !dialogueDom.includes('id="actions-chip"'),
+    textOf(dialogueDom, 'title-header'));
 
   const climaxDom = await chrome(['--dump-dom', `http://localhost:${PORT}/?shot=climax&probe=1`]);
   check('DOM climax win hint TRY CRANK ROUTE (haul ★★★)',

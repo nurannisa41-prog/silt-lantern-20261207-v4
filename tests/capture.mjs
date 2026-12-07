@@ -71,8 +71,8 @@ function overlapArea(a, b) {
 
 const TEXT_PREFIXES = ['pill:', 'nav:', 'marker:', 'slot:'];
 const TEXT_NAMES = new Set([
-  'tide-chip', 'journal-chip', 'actions-chip', 'objective', 'undo', 'reset', 'banner',
-  'medal', 'route-badge', 'replay-hint', 'hook-pill', 'cursor-pill', 'dialogue', 'replies', 'inventory', 'selected-pill', 'pop',
+  'tide-chip', 'journal-chip', 'title-header', 'objective', 'undo', 'reset', 'banner',
+  'medal', 'route-badge', 'replay-hint', 'cursor-pill', 'dialogue', 'replies', 'inventory', 'pop',
 ]);
 
 // Safe-margin rule: every text-bearing rect keeps at least 8px inside
@@ -84,7 +84,6 @@ const MARGIN_EXEMPT = new Set(['inventory']);
 const isText = (name) => TEXT_NAMES.has(name) || TEXT_PREFIXES.some((p) => name.startsWith(p));
 const ALLOWED = new Set([
   'dialogue|replies', 'replies|dialogue',
-  'inventory|selected-pill', 'selected-pill|inventory',
 ]);
 const allowedPair = (a, b) => ALLOWED.has(`${a}|${b}`)
   || (a === 'inventory' && b.startsWith('slot:'))
@@ -124,7 +123,7 @@ async function probeShot(shot) {
   const head = byName.get('nia-head');
   if (head) {
     for (const r of textRects) {
-      if (!/^(pill:|nav:|marker:)/.test(r.name) && !['pop', 'cursor-pill', 'banner', 'hook-pill'].includes(r.name)) continue;
+      if (!/^(pill:|nav:|marker:)/.test(r.name) && !['pop', 'cursor-pill', 'banner'].includes(r.name)) continue;
       const area = overlapArea(head, r);
       if (area > 4) failures.push(`${r.name} covers nia-head by ${area}px2`);
     }

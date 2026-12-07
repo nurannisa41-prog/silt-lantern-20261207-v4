@@ -1,9 +1,9 @@
 rain seed-1 pinned first outputs: 0.627074, 0.002736, 0.527447
 rain double-run identical after 40 ticks: true
-main.ts double-run: byte-identical (diff -r out out2 clean, R3 hero-separator branch)
-dossier sha256 (both runs): bc6f1bfb4ac5ccdb520093fe87274134f116783ea2bad04f1993401716e3e95f
+main.ts double-run: byte-identical (diff -r out out2 clean, R3 rework branch r3-rework-1745, lock-house revision)
+dossier sha256 (both runs): 80abe17fcf8b1db86e7e33d869468ccf3b8c1aa0827021c23badeaabe7083829
 capture double-run sha256 (both runs):
-f4891862681b2b4495dc165021c3b017607b65abe1bd44c2f4073783f9c13e32  screenshots/1-hero.png
-19aed4df6abc7e1cdc6256a2ae01107e1e181c32f2a084c9eeda77acdc0b81a7  screenshots/2-feedback.png
-54a362a54334cd4189b0a3f4a97d1a3cd9e01a51bece40629da52f9a33ce052e  screenshots/3-dialogue.png
-4062c747ba9f563106d204ced03a8b759d290270d5f693b90e6a2760a247090d  screenshots/4-climax.png
+62914abae3e45a65d3f1435cd5e2b989cc21e8e0c7657eee422da0cd98ba4bde  screenshots/1-hero.png
+f19a1421499799a6103b676b342e9eb90ab8536cf9abd4650bf175ffbd44c301  screenshots/2-feedback.png
+c862abdece070df9ea1c05066b9e76671047a91315ca4dc2b6791aafadab5b76  screenshots/3-dialogue.png
+0743a6cee460b6ea9fd91560738e45dd920e86b20081ebaf873adbfa5812a8f2  screenshots/4-climax.png

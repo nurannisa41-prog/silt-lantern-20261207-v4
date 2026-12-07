@@ -12,8 +12,8 @@ import {
   OPENING_LINE,
   PAR_ACTIONS,
   SECRET_BELL_POP,
+  SCENE_TITLES,
   SLOT_ORDER,
-  hookLineFor,
   iconSvg,
   itemTag,
   journalCount,
@@ -21,7 +21,6 @@ import {
   misoSvg,
   niaSvg,
   objectiveFor,
-  parFor,
   replayHintFor,
   sceneSvg,
   tideFor,
@@ -54,11 +53,10 @@ const el = {
   tideNum: document.getElementById('tide-num'),
   journalNum: document.getElementById('journal-num'),
   journalBadge: document.getElementById('journal-badge'),
-  actionsNum: document.getElementById('actions-num'),
+  titleHeader: document.getElementById('title-header'),
   medal: document.getElementById('medal'),
   routeBadge: document.getElementById('route-badge'),
   replayHint: document.getElementById('replay-hint'),
-  hookPill: document.getElementById('hook-pill'),
   objective: document.getElementById('objective'),
   undo: document.getElementById('undo'),
   reset: document.getElementById('reset'),
@@ -67,7 +65,6 @@ const el = {
   speaker: document.getElementById('speaker'),
   dialogueText: document.getElementById('dialogue-text'),
   replies: document.getElementById('replies'),
-  selectedPill: document.getElementById('selected-pill'),
   slots: document.getElementById('slots'),
   probeOut: document.getElementById('probe-out'),
 };
@@ -229,12 +226,8 @@ function renderInventory() {
   for (const btn of el.slots.querySelectorAll('[data-slot]')) {
     btn.addEventListener('click', () => onSlot(btn.dataset.slot));
   }
-  if (state.selected) {
-    el.selectedPill.textContent = ITEMS[state.selected].name;
-    el.selectedPill.hidden = false;
-  } else {
-    el.selectedPill.hidden = true;
-  }
+  // The selected slot's gleam star plus the cursor pill name the
+  // held item; no duplicate selected-item pill floats over the dock.
 }
 
 // The cursor pill names the verb the selected item is about to perform,
@@ -294,15 +287,15 @@ function render() {
   el.miso.innerHTML = state.scene === 'yard' ? misoSvg() : '';
   el.miso.style.display = state.scene === 'yard' ? '' : 'none';
   el.nia.innerHTML = niaSvg(fx.pose);
-  el.nia.style.left = `${state.niaX - 120}px`;
-  el.nia.style.top = state.scene === 'gate' ? '250px' : '232px';
+  el.nia.style.left = `${state.niaX - 77}px`;
+  el.nia.style.top = state.scene === 'gate' ? '376px' : (state.scene === 'shed' ? '358px' : '316px');
 
   const tide = tideFor(state);
   el.tidePips.innerHTML = [1, 2, 3, 4, 5].map((i) => `<i class="${i <= tide ? 'on' : ''}"></i>`).join('');
   el.tideNum.textContent = `${tide}/5`;
   el.journalNum.textContent = `${journalCount(state)}/5`;
   el.journalBadge.hidden = !fx.journalBadge;
-  el.actionsNum.textContent = `${state.moves || 0}/${parFor(state)}`;
+  el.titleHeader.textContent = SCENE_TITLES[state.scene] || SCENE_TITLES.yard;
   const medal = medalFor(state);
   if (medal) {
     const charm = medal.charm ? '<span class="charm-badge">♪ LUCK NOTE</span>' : '';
@@ -316,15 +309,6 @@ function render() {
     el.medal.hidden = true;
     el.routeBadge.hidden = true;
     el.replayHint.hidden = true;
-  }
-  // Quantified hook pill: hero-frame only (yard, before the win), priced
-  // from the same moves/par + tide ledger as the chips.
-  if (state.scene === 'yard' && !state.flags.bellRung) {
-    const hook = hookLineFor(state);
-    el.hookPill.innerHTML = `<span class="hook-num">${hook.num}</span><span>${hook.text}</span>`;
-    el.hookPill.hidden = false;
-  } else {
-    el.hookPill.hidden = true;
   }
   el.objective.textContent = objectiveFor(state);
   el.undo.disabled = state.history.length === 0;
@@ -386,7 +370,7 @@ function onHotspot(hotspotId) {
   }
   walking = true;
   state.niaX = targetX;
-  el.nia.style.left = `${state.niaX - 120}px`;
+  el.nia.style.left = `${state.niaX - 77}px`;
   setTimeout(() => {
     walking = false;
     playResolution(resolved);
@@ -488,9 +472,10 @@ function dumpProbe() {
     const r = node.getBoundingClientRect();
     if (r.width > 0 && r.height > 0) add(node.dataset.probe, r);
   }
-  // Nia's head zone: the hat and full face a pill must never cover.
-  rects.push({ name: 'nia-head', x: state.niaX - 116, y: state.scene === 'gate' ? 256 : 238, w: 232, h: 156 });
-  if (state.scene === 'yard') rects.push({ name: 'miso', x: 195, y: 272, w: 160, h: 128 });
+  // Nia's head zone at grounded scale: the hat and full face a pill
+  // must never cover (154px-wide figure, head band 144x100).
+  rects.push({ name: 'nia-head', x: state.niaX - 72, y: state.scene === 'gate' ? 390 : (state.scene === 'shed' ? 372 : 330), w: 144, h: 100 });
+  if (state.scene === 'yard') rects.push({ name: 'miso', x: 300, y: 444, w: 120, h: 96 });
   for (const ink of fx.burstInk || []) rects.push(ink);
   el.probeOut.textContent = JSON.stringify(rects);
 }
