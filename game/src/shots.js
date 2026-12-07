@@ -69,7 +69,7 @@ export const SHOTS = {
     dialogueFrom: 18,
     popFrom: null,
     banner: 'FERRY COMING',
-    niaX: 420,
+    niaX: 392,
     niaPose: 'bell',
     rainTicks: 40,
   },

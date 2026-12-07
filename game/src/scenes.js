@@ -332,7 +332,7 @@ export const HOTSPOTS = {
     { id: 'oilcan', x: 748, y: 318, pillX: 720, pillY: 244, standX: 660, icon: 'flask', label: () => 'OIL CAN — TAKE', quiet: (s) => !!s.items.oil },
     { id: 'wicktin', x: 862, y: 318, pillX: 890, pillY: 298, standX: 740, icon: 'tin', label: () => 'WICK TIN — TAKE', quiet: (s) => !!s.items.wick },
     { id: 'rope', x: 1012, y: 262, pillY: 238, standX: 900, icon: 'rope', label: () => 'ROPE — TAKE', quiet: (s) => !!s.items.rope },
-    { id: 'fusebox', x: 430, y: 210, standX: 520, icon: 'bolt', label: () => 'FUSE BOX' },
+    { id: 'fusebox', x: 282, y: 210, standX: 380, icon: 'bolt', label: () => 'FUSE BOX' },
     { id: 'window', x: 1165, y: 185, standX: 1040, icon: 'window', label: () => 'WINDOW' },
     { id: 'yardNav', x: 88, y: 432, standX: 180, icon: 'nav', label: () => 'YARD', nav: true, navBack: true },
   ],
@@ -405,7 +405,7 @@ export function niaSvg(pose = 'stand') {
   return `<svg class="nia-svg" viewBox="0 0 240 350" aria-hidden="true">
     <ellipse cx="120" cy="340" rx="86" ry="10" fill="#0B1E26" opacity="0.35"/>
     <path d="M78 322 h34 v18 h-40 z" fill="#2A2A33"/><path d="M130 322 h34 l6 18 h-40 z" fill="#2A2A33"/>
-    <path d="M62 176 L178 176 L196 326 L44 326 Z" fill="#E8A81C"/>
+    <path d="M62 176 L178 176 L196 326 L44 326 Z" fill="#E8A81C" stroke="#7A4E0E" stroke-width="3"/>
     <path d="M120 176 L178 176 L196 326 L120 326 Z" fill="#D99A16"/>
     <path d="M62 176 L178 176 L186 226 L54 226 Z" fill="#F2B73A" opacity="0.55"/>
     <rect x="108" y="238" width="26" height="30" rx="3" fill="#C98A12"/>
@@ -413,9 +413,18 @@ export function niaSvg(pose = 'stand') {
     <path d="M84 150 h72 l8 30 H76 Z" fill="#C4532E"/>
     <rect x="92" y="104" width="56" height="52" rx="8" fill="#8A5A3B"/>
     <circle cx="108" cy="130" r="4.4" fill="#1E1408"/><circle cx="132" cy="130" r="4.4" fill="#1E1408"/>
-    <path d="M120 6 L232 112 L8 112 Z" fill="#E8A81C"/>
+    <path d="M120 6 L232 112 L8 112 Z" fill="#E8A81C" stroke="#7A4E0E" stroke-width="3"/>
     <path d="M120 6 L232 112 L120 112 Z" fill="#D99A16"/>
     <rect x="4" y="106" width="232" height="12" rx="6" fill="#C98A12"/>
+    <g fill="none" stroke-linecap="round">
+      <path d="M120 8 L230 110" stroke="#FFE9A8" stroke-width="7.5"/>
+      <path d="M120 8 L230 110" stroke="#FFF6E0" stroke-width="3"/>
+      <path d="M120 8 L10 110" stroke="#FFC94D" stroke-width="3.4" opacity="0.55"/>
+      <path d="M64 178 L176 178" stroke="#FFE9A8" stroke-width="4.4" opacity="0.85"/>
+      <path d="M178 178 L195 322" stroke="#FFE9A8" stroke-width="5"/>
+      <path d="M62 178 L45 322" stroke="#FFC94D" stroke-width="3" opacity="0.5"/>
+      <path d="M147 110 v42" stroke="#FFD9A0" stroke-width="3" opacity="0.7"/>
+    </g>
   </svg>`;
 }
 
@@ -462,18 +471,43 @@ function defs() {
   </defs>`;
 }
 
+// Warm dusk break behind Nia: a stepped backlight halo centred on her
+// head and shoulders so the mustard silhouette reads against light, not
+// against the dark sky, at thumbnail scale. Flat steps (not a smooth
+// gradient) keep the PNG renders inside the 256 KiB gate cap and match
+// the flat illustration voice. Pure function of state (niaX), so stills
+// and play agree and double-runs stay byte-identical.
+function backlight(state, opacity = 1) {
+  const cy = state.scene === 'gate' ? 348 : 330;
+  const steps = [
+    [300, 228, '#FFC94D', 0.13],
+    [244, 190, '#FFD76E', 0.20],
+    [196, 152, '#FFE9A8', 0.32],
+    [150, 118, '#FFF0BC', 0.55],
+    [112, 90, '#FFF6D8', 0.70],
+  ];
+  return steps.map(([rx, ry, fill, op]) =>
+    `<ellipse cx="${state.niaX}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}" opacity="${(op * opacity).toFixed(3)}"/>`).join('');
+}
+
 function lanternCage(x, y, lit, scale = 1) {
-  const glow = lit ? `<circle cx="${x}" cy="${y + 34}" r="${120 * scale}" fill="url(#glow)"/>` : '';
+  // Unlit glass stays cold and pale (moonlit sheen, dark wick silhouette)
+  // so the post reads at thumbnail scale without faking a flame.
+  const glow = lit
+    ? `<circle cx="${x}" cy="${y + 34}" r="${120 * scale}" fill="url(#glow)"/>`
+    : `<circle cx="${x}" cy="${y + 34}" r="${72 * scale}" fill="#DCEFF2" opacity="0.16"/><circle cx="${x}" cy="${y + 34}" r="${46 * scale}" fill="#DCEFF2" opacity="0.18"/>`;
   const flame = lit
     ? `<path d="M${x} ${y + 16} c7 9 7 17 0 24 c-7-7-7-15 0-24z" fill="#FFC94D"/><circle cx="${x}" cy="${y + 34}" r="5" fill="#FFE9A8"/>`
-    : `<path d="M${x} ${y + 22} c4 6 4 11 0 15 c-4-4-4-9 0-15z" fill="#5B7A84"/>`;
-  const glass = lit ? '#FFE9A8' : '#33555F';
+    : `<path d="M${x} ${y + 18} c5 8 5 15 0 21 c-5-6-5-13 0-21z" fill="#2A3F47"/>`;
+  const glass = lit ? '#FFE9A8' : '#8FB4BE';
+  const sheen = lit ? '' : `<path d="M${x - 16 * scale} ${y + 58 * scale} L${x - 2 * scale} ${y + 4 * scale} L${x + 8 * scale} ${y + 4 * scale} L${x - 6 * scale} ${y + 58 * scale} Z" fill="#FFFFFF" opacity="0.32"/>`;
   return `${glow}
     <g stroke="#E8A81C" stroke-width="5" fill="none">
-      <path d="M${x - 30 * scale} ${y + 62 * scale} L${x - 20 * scale} ${y} L${x + 20 * scale} ${y} L${x + 30 * scale} ${y + 62 * scale} Z" fill="${glass}" fill-opacity="${lit ? 0.9 : 0.75}"/>
+      <path d="M${x - 30 * scale} ${y + 62 * scale} L${x - 20 * scale} ${y} L${x + 20 * scale} ${y} L${x + 30 * scale} ${y + 62 * scale} Z" fill="${glass}" fill-opacity="${lit ? 0.9 : 0.92}"/>
       <path d="M${x - 34 * scale} ${y + 62 * scale} h${68 * scale}"/>
     </g>
-    <rect x="${x - 12 * scale}" y="${y - 10 * scale}" width="${24 * scale}" height="${10 * scale}" rx="3" fill="#5B7A84"/>
+    ${sheen}
+    <rect x="${x - 12 * scale}" y="${y - 10 * scale}" width="${24 * scale}" height="${10 * scale}" rx="3" fill="#7FA3AD"/>
     ${flame}`;
 }
 
@@ -489,12 +523,15 @@ function yardSvg(state) {
   const gaugeNeedle = f.lanternLit
     ? '<path d="M1010 505 L1028 488" stroke="#C4532E" stroke-width="5" stroke-linecap="round"/>'
     : '<path d="M1010 505 L996 520" stroke="#5B7A84" stroke-width="5" stroke-linecap="round"/>';
-  const lightPool = f.lanternLit ? '<ellipse cx="845" cy="596" rx="190" ry="26" fill="#FFC94D" opacity="0.18"/>' : '';
+  const lightPool = f.lanternLit
+    ? '<ellipse cx="845" cy="596" rx="190" ry="26" fill="#FFC94D" opacity="0.18"/>'
+    : '<ellipse cx="845" cy="598" rx="120" ry="16" fill="#5B7A84" opacity="0.16"/>';
   return `<svg class="scene-svg" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     ${defs()}
     <rect width="1280" height="800" fill="url(#sky)"/>
     <path d="M0 250 L180 205 L340 238 L520 200 L700 232 L900 198 L1100 230 L1280 205 L1280 330 L0 330 Z" fill="#16333D"/>
     <rect y="540" width="1280" height="260" fill="url(#ground)"/>
+    ${backlight(state)}
     <ellipse cx="300" cy="640" rx="180" ry="18" fill="#5B7A84" opacity="0.25"/>
     <ellipse cx="980" cy="660" rx="220" ry="20" fill="#5B7A84" opacity="0.2"/>
     <path d="M60 600 q120-14 260-4 M700 620 q160-12 320-2" stroke="#0F2831" stroke-width="10" fill="none" opacity="0.5"/>
@@ -507,6 +544,7 @@ function yardSvg(state) {
     <g><rect x="118" y="512" width="138" height="96" fill="#8A6736"/><path d="M118 512 L256 608 M256 512 L118 608" stroke="#5D4426" stroke-width="8"/><rect x="110" y="498" width="154" height="18" fill="#6B4A26"/></g>
     <g><path d="M662 486 h80 l-6 118 h-68 z" fill="#3E6E7E"/><path d="M660 516 h84 M663 556 h78" stroke="#2A5563" stroke-width="7"/><ellipse cx="702" cy="486" rx="40" ry="9" fill="#5B7A84"/>${glint}</g>
     <rect x="838" y="282" width="14" height="318" fill="#22303A"/>
+    <rect x="838" y="282" width="4" height="318" fill="#3E6E7E"/>
     ${lanternCage(845, 198, f.lanternLit, 1.35)}
     ${lightPool}
     <g><rect x="1004" y="520" width="12" height="84" fill="#22303A"/><circle cx="1010" cy="505" r="31" fill="#FFF6E0"/><circle cx="1010" cy="505" r="31" fill="none" stroke="#22303A" stroke-width="5"/>${gaugeNeedle}<circle cx="1010" cy="505" r="4" fill="#22303A"/></g>
@@ -519,7 +557,8 @@ function shedSvg(state) {
   return `<svg class="scene-svg" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     ${defs()}
     <rect width="1280" height="800" fill="#1B414D"/>
-    <g fill="#1E4A56">${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<rect x="${i * 160}" y="0" width="78" height="640"/>`).join('')}</g>
+    <g fill="#1E4A56">${[-1, 0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<rect x="${i * 160 + 30}" y="0" width="78" height="640"/>`).join('')}</g>
+    ${backlight(state, 0.9)}
     <rect y="620" width="1280" height="180" fill="#17363F"/>
     <path d="M0 660 h1280 M0 710 h1280" stroke="#0F2831" stroke-width="6"/>
     <g><rect x="1078" y="104" width="156" height="208" fill="#2A5B68"/><rect x="1078" y="104" width="156" height="208" fill="none" stroke="#4A3319" stroke-width="8"/>
@@ -527,8 +566,8 @@ function shedSvg(state) {
     <path d="M1086 262 q40-10 70 0 q34 10 70 0 v42 h-140z" fill="#14333D"/>
     <circle cx="1120" cy="180" r="4" fill="#FFE9A8"/><circle cx="1196" cy="168" r="4" fill="#FFE9A8"/>
     <path d="M1078 312 L900 620 L1280 620 L1234 312 Z" fill="#FFE9A8" opacity="0.07"/></g>
-    <g><rect x="418" y="248" width="86" height="98" rx="6" fill="#33555F"/><rect x="418" y="248" width="86" height="98" fill="none" stroke="#22303A" stroke-width="5"/>
-    <path d="M466 262 L448 296 h14 l-4 26 20-34 h-14 z" fill="#FFC94D"/></g>
+    <g><rect x="238" y="248" width="86" height="98" rx="6" fill="#33555F"/><rect x="238" y="248" width="86" height="98" fill="none" stroke="#22303A" stroke-width="5"/>
+    <path d="M286 262 L268 296 h14 l-4 26 20-34 h-14 z" fill="#FFC94D"/></g>
     <rect x="610" y="186" width="480" height="14" fill="#5D4426"/>
     <g fill="#33555F"><rect x="650" y="146" width="30" height="40" rx="4"/><rect x="700" y="154" width="24" height="32" rx="4"/><rect x="960" y="148" width="28" height="38" rx="4"/></g>
     <g><rect x="600" y="330" width="500" height="22" fill="#7A5A33"/><rect x="624" y="352" width="18" height="150" fill="#5D4426"/><rect x="1058" y="352" width="18" height="150" fill="#5D4426"/>
@@ -566,6 +605,7 @@ function gateSvg(state) {
     <rect width="1280" height="800" fill="url(#sky)"/>
     <path d="M0 240 L240 205 L480 232 L720 200 L1280 226 L1280 330 L0 330 Z" fill="#16333D"/>
     <rect y="430" width="1280" height="370" fill="url(#water)"/>
+    ${backlight(state)}
     <path d="M0 430 h1280" stroke="#3E6E7E" stroke-width="4"/>
     <g stroke="#5B7A84" stroke-width="5" fill="none" opacity="0.6"><path d="M80 520 q60-12 120 0 M160 590 q70-12 140 0 M900 640 q80-14 160 0"/></g>
     <path d="M0 430 L520 430 L560 800 L0 800 Z" fill="#27505C"/>
@@ -575,6 +615,7 @@ function gateSvg(state) {
     <g stroke="#C4532E" stroke-width="11"><path d="M880 354 v192 M784 450 h192 M812 382 l136 136 M948 382 L812 518"/></g>
     <circle cx="880" cy="450" r="20" fill="#7A5A33"/>${crankArm}</g>
     <rect x="986" y="238" width="12" height="330" fill="#22303A"/>
+    <rect x="986" y="238" width="3" height="330" fill="#3E6E7E"/>
     <path d="M992 248 q34-16 44 6" stroke="#22303A" stroke-width="9" fill="none"/>
     ${beam}
     ${lanternCage(1018, 258, f.lanternLit, 0.8)}
