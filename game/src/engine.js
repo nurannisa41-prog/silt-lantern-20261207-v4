@@ -39,6 +39,8 @@ export function createState(seed = 1) {
     flags,
     crankTurns: 0,
     misoStage: 0,
+    moves: 0,
+    secretBell: false,
     selected: null,
     dialogue: OPENING_LINE,
     niaX: SCENE_ENTRY_X.yard,
@@ -55,6 +57,8 @@ function snapshot(state) {
     flags: { ...state.flags },
     crankTurns: state.crankTurns,
     misoStage: state.misoStage,
+    moves: state.moves || 0,
+    secretBell: !!state.secretBell,
     selected: state.selected,
     dialogue: state.dialogue,
     niaX: state.niaX,
@@ -95,6 +99,10 @@ export function applyAction(state, actionId) {
   const after = cloneState(state);
   after.history.push(snapshot(before));
   action.apply(after);
+  // Par counter: every applied action counts except talking to Miso, so
+  // taking a hint never costs the shift rating. moves stays out of the
+  // solver's state key — it rates runs, it never gates them.
+  if (actionId !== 'talk_miso') after.moves = (after.moves || 0) + 1;
   const dialogue = action.say ? action.say(before, after) : null;
   if (dialogue) after.dialogue = dialogue;
   if (actionId !== 'talk_miso') after.selected = null;
@@ -185,7 +193,13 @@ export function resolveClick(state, hotspotId) {
       case 'hook': return { dialogue: LOOK_LINES.look_hook };
       case 'bell':
         if (f.bellRung) return { dialogue: LOOK_LINES.look_bell_rung };
-        return f.gateOpen ? { actionId: 'ring_bell' } : { dialogue: LOOK_LINES.look_bell_early };
+        if (f.gateOpen) return { actionId: 'ring_bell' };
+        // The secret: one soft note before the gate opens, once the
+        // lantern is lit. Dialogue + feedback only; the renderer sets
+        // secretBell, which Miso's next line remembers. No solver state.
+        if (f.lanternLit && !state.secretBell) return { dialogue: LOOK_LINES.secret_bell, secret: 'bell' };
+        if (state.secretBell) return { dialogue: LOOK_LINES.look_bell_luck };
+        return { dialogue: LOOK_LINES.look_bell_early };
       case 'gauge': return gaugeClick(state);
       case 'mooring':
         if (f.ropeTied) return { dialogue: LOOK_LINES.look_mooring_tied };

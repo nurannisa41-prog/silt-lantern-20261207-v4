@@ -208,6 +208,16 @@ export function misoLine(before, after) {
   if (after.flags.bellRung) {
     return { speaker: 'MISO', text: 'Mrrp. Dry paws, lit channel. We did that.' };
   }
+  if (after.secretBell && after.flags.lanternLit) {
+    return {
+      speaker: 'MISO',
+      text: 'I heard that note, keeper. Three turns now — the gauge agrees.',
+      replies: [
+        { label: 'Three turns — got it.', reply: { speaker: 'NIA', text: 'Three turns. And a bell to finish.' } },
+        { label: 'Show me.', reply: { speaker: 'MISO', text: 'Watch the needle when the beam hits it. It points at three.' } },
+      ],
+    };
+  }
   if (after.flags.lanternLit) {
     return {
       speaker: 'MISO',
@@ -228,6 +238,32 @@ export const OPENING_LINE = {
   text: "Tide's in twenty minutes. I need that lantern lit — and the gate open.",
 };
 
+// ---------------------------------------------------------------- par
+//
+// The solver's shortest win is 16 actions, so 16 is par. The HUD counts
+// every applied action except talking to Miso (conversation is free, so
+// taking a hint never costs the rating), and the win screen grades the
+// shift against par. The counter lives outside the solver's state key:
+// it rates runs, it never gates them.
+
+export const PAR_ACTIONS = 16;
+
+/** Win-screen medal for a finished shift, or null before the bell. */
+export function medalFor(state) {
+  if (!state.flags.bellRung) return null;
+  const moves = state.moves || 0;
+  if (moves <= PAR_ACTIONS) return { label: 'CLEAN SHIFT', stars: '★★★', moves };
+  if (moves <= PAR_ACTIONS + 3) return { label: 'TIDE CLOCK', stars: '★★', moves };
+  return { label: 'SHIFT DONE', stars: '★', moves };
+}
+
+// The bell's secret: one soft note rung before the gate opens. It is a
+// dialogue-and-feedback beat only — no flag, no solver state — but Miso
+// remembers hearing it, which is the flavor the repeatability axis wants.
+export const SECRET_BELL_POP = {
+  text: '♪ LUCK NOTE', x: 1135, y: 248, burstX: 1135, burstY: 326, flash: { x: 1112, y: 338, r: 52 },
+};
+
 // Look lines and blocked lines: dialogue with no state change. They teach
 // the verbs and keep every hotspot answering back.
 export const LOOK_LINES = {
@@ -246,6 +282,8 @@ export const LOOK_LINES = {
   look_wheel_dark: { speaker: 'NIA', text: 'Too dark to read the gauge here. Light the lantern first.' },
   look_wheel_open: { speaker: 'NIA', text: 'That is enough — the gate stands open.' },
   look_bell_early: { speaker: 'NIA', text: 'The bell waits for open water. Ringing early helps no one.' },
+  secret_bell: { speaker: 'NIA', text: 'One soft note, for luck. Across the yard, a cat ear turns.' },
+  look_bell_luck: { speaker: 'NIA', text: 'Luck noted. Now the wheel earns its turn.' },
   look_hook: { speaker: 'NIA', text: 'The hook holds the lantern where the beam does the most good.' },
   look_mooring: { speaker: 'NIA', text: 'A mooring post, bare. A safety line would sit well.' },
   look_mooring_tied: { speaker: 'NIA', text: 'Safety line tied fast. One less worry in the wet.' },
@@ -319,6 +357,10 @@ export const HOTSPOTS = {
       id: 'shed', x: 1065, y: 385, standX: 980, icon: 'door',
       label: () => 'SHED',
       tag: (s) => (s.flags.shedOpen ? { text: 'UNLOCKED', kind: 'amber' } : { text: 'LOCKED', kind: 'rust' }),
+      // Once unlocked the door is a known passage, not a puzzle: the pill
+      // shrinks to a short labeled badge so the painted yard and the
+      // backlit keeper own the thumbnail. Locked keeps the full pill.
+      compact: (s) => s.flags.shedOpen,
     },
     { id: 'crate', x: 185, y: 492, standX: 300, icon: 'crate', label: () => 'CRATE — SEARCH', quiet: (s) => !!s.items.key },
     {
@@ -326,7 +368,7 @@ export const HOTSPOTS = {
       quiet: (s) => !(s.flags.hintHeard || s.flags.lanternLit) || !!s.items.crank,
     },
     { id: 'gauge', x: 985, y: 462, standX: 920, icon: 'gauge', label: () => 'TIDE GAUGE', quiet: (s) => !s.flags.lanternLit },
-    { id: 'gateNav', x: 1155, y: 478, standX: 1080, icon: 'nav', label: () => 'TIDE GATE', nav: true },
+    { id: 'gateNav', x: 1155, y: 478, standX: 1080, icon: 'nav', label: () => 'TIDE GATE', nav: true, compactNav: true },
   ],
   shed: [
     { id: 'oilcan', x: 748, y: 318, pillX: 720, pillY: 244, standX: 660, icon: 'flask', label: () => 'OIL CAN — TAKE', quiet: (s) => !!s.items.oil },
@@ -500,15 +542,31 @@ function lanternCage(x, y, lit, scale = 1) {
     ? `<path d="M${x} ${y + 16} c7 9 7 17 0 24 c-7-7-7-15 0-24z" fill="#FFC94D"/><circle cx="${x}" cy="${y + 34}" r="5" fill="#FFE9A8"/>`
     : `<path d="M${x} ${y + 18} c5 8 5 15 0 21 c-5-6-5-13 0-21z" fill="#2A3F47"/>`;
   const glass = lit ? '#FFE9A8' : '#8FB4BE';
-  const sheen = lit ? '' : `<path d="M${x - 16 * scale} ${y + 58 * scale} L${x - 2 * scale} ${y + 4 * scale} L${x + 8 * scale} ${y + 4 * scale} L${x - 6 * scale} ${y + 58 * scale} Z" fill="#FFFFFF" opacity="0.32"/>`;
+  const sheen = lit ? '' : `<path d="M${x - 16 * scale} ${y + 58 * scale} L${x - 2 * scale} ${y + 4 * scale} L${x + 8 * scale} ${y + 4 * scale} L${x - 6 * scale} ${y + 58 * scale} Z" fill="#FFFFFF" opacity="0.4"/>`;
+  // Cold-moon rim: a pale specular edge down the moon side of the cage
+  // plus a four-point glint on the glass, so the unlit lantern is the
+  // first thing the eye lands on after Nia. The same glint star marks
+  // the selected oil flask in the inventory, tying keeper -> flask ->
+  // lantern into one glance.
+  const rim = lit ? '' : `<path d="M${x + 20 * scale} ${y + 1 * scale} L${x + 29 * scale} ${y + 61 * scale}" stroke="#EAF7FA" stroke-width="${3.4 * scale}" stroke-linecap="round" opacity="0.95"/>
+    <path d="M${x + 23 * scale} ${y + 5 * scale} l${2.4 * scale} ${6.6 * scale} l${6.6 * scale} ${2.4 * scale} l${-6.6 * scale} ${2.4 * scale} l${-2.4 * scale} ${6.6 * scale} l${-2.4 * scale} ${-6.6 * scale} l${-6.6 * scale} ${-2.4 * scale} l${6.6 * scale} ${-2.4 * scale} z" fill="#FFFFFF"/>`;
   return `${glow}
     <g stroke="#E8A81C" stroke-width="5" fill="none">
       <path d="M${x - 30 * scale} ${y + 62 * scale} L${x - 20 * scale} ${y} L${x + 20 * scale} ${y} L${x + 30 * scale} ${y + 62 * scale} Z" fill="${glass}" fill-opacity="${lit ? 0.9 : 0.92}"/>
       <path d="M${x - 34 * scale} ${y + 62 * scale} h${68 * scale}"/>
     </g>
-    ${sheen}
+    ${sheen}${rim}
     <rect x="${x - 12 * scale}" y="${y - 10 * scale}" width="${24 * scale}" height="${10 * scale}" rx="3" fill="#7FA3AD"/>
     ${flame}`;
+}
+
+// A pale crescent high in both outdoor skies: the cold light source the
+// unlit lantern's rim answers to. Same disc in yard and gate, so the two
+// scenes share one sky.
+function moon() {
+  return `<g><circle cx="668" cy="118" r="27" fill="#EAF2F0" opacity="0.92"/>
+    <circle cx="681" cy="109" r="23" fill="#1B4350" opacity="0.88"/>
+    <circle cx="668" cy="118" r="27" fill="none" stroke="#FFF6E0" stroke-width="2" opacity="0.45"/></g>`;
 }
 
 function yardSvg(state) {
@@ -532,6 +590,7 @@ function yardSvg(state) {
     <path d="M0 250 L180 205 L340 238 L520 200 L700 232 L900 198 L1100 230 L1280 205 L1280 330 L0 330 Z" fill="#16333D"/>
     <rect y="540" width="1280" height="260" fill="url(#ground)"/>
     ${backlight(state)}
+    ${moon()}
     <ellipse cx="300" cy="640" rx="180" ry="18" fill="#5B7A84" opacity="0.25"/>
     <ellipse cx="980" cy="660" rx="220" ry="20" fill="#5B7A84" opacity="0.2"/>
     <path d="M60 600 q120-14 260-4 M700 620 q160-12 320-2" stroke="#0F2831" stroke-width="10" fill="none" opacity="0.5"/>
@@ -593,7 +652,7 @@ function gateSvg(state) {
   const beam = f.lanternLit
     ? '<polygon points="995,292 1278,392 1278,540 995,338" fill="url(#beam)"/>'
     : '';
-  const bellArcs = f.bellRung
+  const bellArcs = f.bellRung || state.secretBell
     ? '<g stroke="#FFE9A8" stroke-width="6" fill="none" stroke-linecap="round"><path d="M1164 300 a70 70 0 0 1 0 84"/><path d="M1192 282 a100 100 0 0 1 0 120"/></g>'
     : '';
   const ferryGlow = f.bellRung ? ' opacity="1"' : ' opacity="0.75"';
@@ -606,6 +665,7 @@ function gateSvg(state) {
     <path d="M0 240 L240 205 L480 232 L720 200 L1280 226 L1280 330 L0 330 Z" fill="#16333D"/>
     <rect y="430" width="1280" height="370" fill="url(#water)"/>
     ${backlight(state)}
+    ${moon()}
     <path d="M0 430 h1280" stroke="#3E6E7E" stroke-width="4"/>
     <g stroke="#5B7A84" stroke-width="5" fill="none" opacity="0.6"><path d="M80 520 q60-12 120 0 M160 590 q70-12 140 0 M900 640 q80-14 160 0"/></g>
     <path d="M0 430 L520 430 L560 800 L0 800 Z" fill="#27505C"/>
