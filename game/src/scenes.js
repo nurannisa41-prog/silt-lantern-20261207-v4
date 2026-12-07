@@ -133,7 +133,7 @@ export const ACTIONS = [
     needs: { scene: 'yard', flags: { wickFitted: true, oilPoured: true, lanternLit: false } },
     apply(s) { s.flags.lanternLit = true; },
     say() { return { speaker: 'NIA', text: 'There. The yard remembers its shape.' }; },
-    pop: { text: 'LIT', x: 845, y: 150, burstX: 845, burstY: 225, flash: { x: 845, y: 262, r: 54 } },
+    pop: { text: 'LIT', x: 1080, y: 104, burstX: 1080, burstY: 178, flash: { x: 1080, y: 208, r: 54 } },
   },
   {
     id: 'talk_miso',
@@ -343,19 +343,16 @@ export function replayHintFor(state) {
 }
 
 /**
- * Quantified hook line for the hero frame: actions left to par plus the
- * tide, priced from the same ledger the HUD chips show (moves/par and
- * tide/5), so the hook can never disagree with the chips beside it.
+ * Top-left title header per scene: the frame names its place the way
+ * the strongest covers in the field do, instead of floating sky
+ * badges. The quantified read stays in the TIDE and JOURNAL chips,
+ * priced from the same state ledger as the journal beats.
  */
-export function hookLineFor(state) {
-  const par = parFor(state);
-  const moves = state.moves || 0;
-  const tide = tideFor(state);
-  const left = par - moves;
-  return left >= 0
-    ? { num: String(left), text: `TO PAR · TIDE ${tide}/5` }
-    : { num: String(par), text: `PAR · TIDE ${tide}/5` };
-}
+export const SCENE_TITLES = {
+  yard: 'THE SILT LANTERN — Lock-House Yard',
+  shed: 'THE SILT LANTERN — Pump Shed',
+  gate: 'THE SILT LANTERN — Tide Gate',
+};
 
 // The bell's secret: one soft note rung before the gate opens. It is a
 // dialogue-and-feedback beat only — no flag, no solver state — but Miso
@@ -431,9 +428,9 @@ export function objectiveFor(state) {
   }
   if (it.crank) return 'Take the crank handle to the tide gate wheel.';
   if (f.lanternLit) return 'Something glints in the rain barrel. Search it.';
-  if (it.oil && it.wick) return 'Fit the wick and pour the oil at the lantern post.';
-  if (it.oil && !it.wick) return 'Pour the oil at the lantern post — and fetch a wick from the shed tin.';
-  if (it.wick && !it.oil) return 'Fit the wick at the lantern post — and fetch oil from the shed can.';
+  if (it.oil && it.wick) return 'Fit the wick and pour the oil at the lantern chamber.';
+  if (it.oil && !it.wick) return 'Pour the oil at the lantern chamber — and fetch a wick from the shed tin.';
+  if (it.wick && !it.oil) return 'Fit the wick at the lantern chamber — and fetch oil from the shed can.';
   if (f.shedOpen) return 'Gather lamp supplies from the shed.';
   if (it.key) return 'Unlock the shed door with the brass key.';
   return 'Search the yard for a way into the shed.';
@@ -455,30 +452,31 @@ export function tideFor(state) {
 
 export const HOTSPOTS = {
   yard: [
-    { id: 'miso', x: 215, y: 232, standX: 380, icon: 'cat', label: () => 'MISO — TALK' },
+    { id: 'miso', x: 290, y: 420, standX: 380, icon: 'cat', label: () => 'MISO — TALK' },
     {
-      id: 'lantern', x: 880, y: 350, standX: 760, icon: 'lantern',
-      label: () => 'LANTERN POST',
+      id: 'lantern', x: 1080, y: 190, pillX: 1080, pillY: 302, standX: 920, icon: 'lantern',
+      label: () => 'LANTERN CHAMBER',
       tag: (s) => (s.flags.lanternLit
         ? { text: 'LIT', kind: 'amber' }
         : (s.flags.wickFitted && s.flags.oilPoured ? { text: 'READY', kind: 'cream' } : { text: 'DARK', kind: 'rust' })),
     },
     {
-      id: 'shed', x: 1065, y: 385, standX: 980, icon: 'door',
+      id: 'shed', x: 1046, y: 510, pillX: 1058, pillY: 424, standX: 960, icon: 'door',
       label: () => 'SHED',
       tag: (s) => (s.flags.shedOpen ? { text: 'UNLOCKED', kind: 'amber' } : { text: 'LOCKED', kind: 'rust' }),
-      // Once unlocked the door is a known passage, not a puzzle: the pill
-      // shrinks to a short labeled badge so the painted yard and the
-      // backlit keeper own the thumbnail. Locked keeps the full pill.
+      // Once unlocked the arched door is a known passage, not a puzzle:
+      // the pill shrinks to a short labeled badge and the door itself
+      // carries a warm diegetic highlight, so the lock-house owns the
+      // thumbnail. Locked keeps the full pill.
       compact: (s) => s.flags.shedOpen,
     },
-    { id: 'crate', x: 185, y: 492, standX: 300, icon: 'crate', label: () => 'CRATE — SEARCH', quiet: (s) => !!s.items.key },
+    { id: 'crate', x: 185, y: 480, standX: 300, icon: 'crate', label: () => 'CRATE — SEARCH', quiet: (s) => !!s.items.key },
     {
-      id: 'barrel', x: 702, y: 462, standX: 620, icon: 'barrel', label: () => 'RAIN BARREL — SEARCH',
+      id: 'barrel', x: 702, y: 460, standX: 620, icon: 'barrel', label: () => 'RAIN BARREL — SEARCH',
       quiet: (s) => !(s.flags.hintHeard || s.flags.lanternLit) || !!s.items.crank,
     },
-    { id: 'gauge', x: 985, y: 462, standX: 920, icon: 'gauge', label: () => 'TIDE GAUGE', quiet: (s) => !s.flags.lanternLit },
-    { id: 'gateNav', x: 1155, y: 478, standX: 1080, icon: 'nav', label: () => 'TIDE GATE', nav: true, compactNav: true },
+    { id: 'gauge', x: 922, y: 500, pillY: 452, standX: 860, icon: 'gauge', label: () => 'TIDE GAUGE', quiet: (s) => !s.flags.lanternLit },
+    { id: 'gateNav', x: 1220, y: 492, standX: 1080, icon: 'nav', label: () => 'TIDE GATE', nav: true, compactNav: true },
   ],
   shed: [
     { id: 'oilcan', x: 748, y: 318, pillX: 720, pillY: 244, standX: 660, icon: 'flask', label: () => 'OIL CAN — TAKE', quiet: (s) => !!s.items.oil },
@@ -563,24 +561,24 @@ export function niaSvg(pose = 'stand') {
     <path d="M62 176 L178 176 L186 226 L54 226 Z" fill="#F2B73A" opacity="0.55"/>
     <rect x="108" y="238" width="26" height="30" rx="3" fill="#C98A12"/>
     ${armDown}${armReach}${armBell}
-    <rect x="86" y="112" width="68" height="50" rx="10" fill="#9A6A44"/>
-    <path d="M86 122 q34-14 68 0 l0-10 l-68 0 z" fill="#2A1A10"/>
-    <path d="M86 118 q-6 26 2 44 l10 0 q-6-22-4-44z" fill="#2A1A10"/>
-    <path d="M154 118 q7 30-1 52 l-11 0 q6-26 4-52z" fill="#2A1A10"/>
-    <path d="M104 128 q7-4 14-1 M128 127 q7-3 14 1" stroke="#1E1408" stroke-width="3" fill="none" stroke-linecap="round"/>
-    <circle cx="111" cy="138" r="5.2" fill="#1E1408"/><circle cx="135" cy="138" r="5.2" fill="#1E1408"/>
-    <circle cx="112.8" cy="136.2" r="1.7" fill="#FFF6E0"/><circle cx="136.8" cy="136.2" r="1.7" fill="#FFF6E0"/>
-    <path d="M124 142 q3 4 0 7" stroke="#5D3A20" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-    <path d="M114 153 q9 6 18 0" stroke="#3A2110" stroke-width="3" fill="none" stroke-linecap="round"/>
-    <circle cx="100" cy="149" r="5" fill="#C4532E" opacity="0.35"/><circle cx="146" cy="149" r="5" fill="#C4532E" opacity="0.3"/>
-    <path d="M84 158 h72 l8 26 H76 Z" fill="#C4532E"/>
-    <path d="M120 6 L232 112 L8 112 Z" fill="#E8A81C" stroke="#7A4E0E" stroke-width="3"/>
-    <path d="M120 6 L232 112 L120 112 Z" fill="#D99A16"/>
-    <rect x="4" y="106" width="232" height="12" rx="6" fill="#C98A12"/>
+    <rect x="76" y="106" width="88" height="64" rx="12" fill="#9A6A44"/>
+    <path d="M76 117 q44-16 88 0 l0-11 l-88 0 z" fill="#2A1A10"/>
+    <path d="M76 113 q-7 30 2 54 l11 0 q-7-27-4-54z" fill="#2A1A10"/>
+    <path d="M164 113 q8 34-1 58 l-12 0 q7-30 5-58z" fill="#2A1A10"/>
+    <path d="M96 133 q9-5 18-1 M128 132 q9-4 18 1" stroke="#1E1408" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+    <circle cx="106" cy="144" r="6.8" fill="#1E1408"/><circle cx="138" cy="144" r="6.8" fill="#1E1408"/>
+    <circle cx="108.4" cy="141.6" r="2.2" fill="#FFF6E0"/><circle cx="140.4" cy="141.6" r="2.2" fill="#FFF6E0"/>
+    <path d="M123 148 q4 5 0 9" stroke="#5D3A20" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <path d="M110 162 q11 7 22 0" stroke="#3A2110" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+    <circle cx="93" cy="156" r="6" fill="#C4532E" opacity="0.35"/><circle cx="151" cy="156" r="6" fill="#C4532E" opacity="0.3"/>
+    <path d="M80 166 h80 l9 28 H71 Z" fill="#C4532E"/>
+    <path d="M120 30 L214 108 L26 108 Z" fill="#E8A81C" stroke="#7A4E0E" stroke-width="3"/>
+    <path d="M120 30 L214 108 L120 108 Z" fill="#D99A16"/>
+    <rect x="22" y="102" width="196" height="12" rx="6" fill="#C98A12"/>
     <g fill="none" stroke-linecap="round">
-      <path d="M120 8 L230 110" stroke="#FFE9A8" stroke-width="7.5"/>
-      <path d="M120 8 L230 110" stroke="#FFF6E0" stroke-width="3"/>
-      <path d="M120 8 L10 110" stroke="#FFC94D" stroke-width="3.4" opacity="0.55"/>
+      <path d="M120 32 L212 106" stroke="#FFE9A8" stroke-width="7.5"/>
+      <path d="M120 32 L212 106" stroke="#FFF6E0" stroke-width="3"/>
+      <path d="M120 32 L28 106" stroke="#FFC94D" stroke-width="3.4" opacity="0.55"/>
       <path d="M64 178 L176 178" stroke="#FFE9A8" stroke-width="4.4" opacity="0.85"/>
       <path d="M178 178 L195 322" stroke="#FFE9A8" stroke-width="5"/>
       <path d="M62 178 L45 322" stroke="#FFC94D" stroke-width="3" opacity="0.5"/>
@@ -660,9 +658,6 @@ function defs() {
       <stop offset="0.65" stop-color="#DCEFF2" stop-opacity="0.11"/>
       <stop offset="1" stop-color="#DCEFF2" stop-opacity="0"/>
     </radialGradient>
-    <filter id="soften" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="3.5"/>
-    </filter>
     <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#FFE9A8" stop-opacity="0.95"/>
       <stop offset="1" stop-color="#FFC94D" stop-opacity="0.18"/>
@@ -670,42 +665,34 @@ function defs() {
   </defs>`;
 }
 
-// Warm dusk break behind Nia: a radial backlight centred on her head
-// and shoulders so the mustard silhouette reads against light, not
-// against the dark sky, at thumbnail scale. Fourteen steps
-// follow the same smooth falloff curve as the lantern halo
-// gradient, spaced for equal alpha deltas and melted by a soft
-// blur, so no
-// concentric ring survives at full zoom, while
-// flat alpha bands still keep the PNG renders inside the 256 KiB
-// gate cap — a true smooth gradient over this area cost +120 KiB
-// and broke the cap. The lantern halo itself (small area) stays a
-// true smooth radial gradient. Pure function of state (niaX), so
-// stills and play agree and double-runs stay byte-identical.
-function backlight(state, opacity = 1) {
-  const cy = state.scene === 'gate' ? 348 : 330;
-  const steps = 14;
-  let out = '';
-  for (let i = 0; i < steps; i++) {
-    // Equal-alpha spacing: the falloff curve steepens toward the
-    // centre, so steps cluster there and every band-to-band alpha
-    // delta stays near 0.027 — no ring reads at 1280, and the flat
-    // bands still compress inside the byte cap.
-    const u = i / (steps - 1); // 0 outer -> 1 inner
-    const t = 1 - Math.pow(1 - u, 2.2);
-    const rx = Math.round(198 - 154 * t);
-    const ry = Math.round(155 - 122 * t);
-    const alpha = (0.72 * Math.pow(t, 1.7) + 0.05 * t) * opacity;
-    const warm = Math.round(255 - 0 * t);
-    const green = Math.round(201 + 45 * t);
-    const blue = Math.round(77 + 139 * t);
-    out += `<ellipse cx="${state.niaX}" cy="${cy}" rx="${rx}" ry="${ry}" fill="rgb(${warm},${green},${blue})" opacity="${alpha.toFixed(3)}"/>`;
-  }
-  // A soft blur over the stack melts the remaining band edges (the
-  // wide outer bands especially) into a continuous falloff; the
-  // blurred result still compresses far better than a true gradient
-  // raster because the underlying colour field stays low-frequency.
-  return `<g filter="url(#soften)">${out}</g>`;
+// Directional light spill, grounded where light actually lands:
+// a warm wedge thrown from the lantern chamber across the dock and
+// a pool where it meets the planks, plus a pale twilight rim along
+// the dock edge. No radial aura floats behind the keeper — the
+// R2 neighbor pass priced grounded warm pools as the separator and
+// the aura as a foreground-cutout tell. Flat translucent shapes
+// only, so the renders stay inside the 256 KiB gate cap. Pure
+// function of state, so stills and play agree and double-runs stay
+// byte-identical.
+function yardSpill(state) {
+  const lit = state.flags.lanternLit;
+  const wedge = lit ? 0.16 : 0.07;
+  const pool = lit ? 0.34 : 0.15;
+  return `<polygon points="1030,215 1130,215 1010,556 560,556" fill="#FFC94D" opacity="${wedge}"/>
+    <ellipse cx="850" cy="550" rx="300" ry="20" fill="#FFC94D" opacity="${pool}"/>
+    <ellipse cx="470" cy="554" rx="170" ry="13" fill="#FFE9A8" opacity="${lit ? 0.2 : 0.1}"/>
+    <path d="M0 540 H1280" stroke="#FFE9A8" stroke-width="3" opacity="0.35"/>`;
+}
+
+function gateSpill(state) {
+  const lit = state.flags.lanternLit;
+  return `<polygon points="990,300 1046,300 900,610 420,610" fill="#FFC94D" opacity="${lit ? 0.13 : 0.05}"/>
+    <ellipse cx="620" cy="604" rx="260" ry="18" fill="#FFC94D" opacity="${lit ? 0.24 : 0.1}"/>`;
+}
+
+function shedSpill() {
+  return `<ellipse cx="1040" cy="628" rx="200" ry="15" fill="#FFE9A8" opacity="0.13"/>
+    <ellipse cx="470" cy="600" rx="150" ry="12" fill="#FFE9A8" opacity="0.08"/>`;
 }
 
 function lanternCage(x, y, lit, scale = 1, ready = false, lowFlame = false) {
@@ -754,85 +741,176 @@ function lanternCage(x, y, lit, scale = 1, ready = false, lowFlame = false) {
 }
 
 // The moon disc anchor high in both outdoor skies: a near-full disc
-// (98px across, ~20px at true 256) sitting over the lantern post so
-// moon and landmark form one vertical light column in the top third.
-// A thin crescent shadow keeps the old crescent identity at full size
-// while the disc still reads as a disc at thumbnail scale. Same moon
-// in yard and gate, so the two scenes share one sky.
-function moon(cx = 868) {
+// (~100px across, ~20px at true 256) standing in open sky, separated
+// from the lantern landmark so moon and tower read as two light
+// anchors instead of one lollipop silhouette. A thin crescent shadow
+// keeps the old crescent identity at full size while the disc still
+// reads as a disc at thumbnail scale. Same moon in yard and gate, so
+// the two scenes share one sky.
+function moon(cx = 672, cy = 118, r = 48) {
   // The gate scene shifts the disc left so the FERRY COMING banner
-  // never strikes through it; the yard keeps it over the lantern post.
-  return `<g><circle cx="${cx}" cy="100" r="60" fill="url(#moonGlow)"/>
-    <circle cx="${cx}" cy="100" r="49" fill="#F4F1E2"/>
-    <circle cx="${cx}" cy="100" r="49" fill="none" stroke="#FFF6E0" stroke-width="2.5" opacity="0.6"/>
-    <circle cx="${cx - 16}" cy="88" r="7" fill="#D8DCC8" opacity="0.7"/>
-    <circle cx="${cx + 16}" cy="114" r="5" fill="#D8DCC8" opacity="0.6"/>
-    <circle cx="${cx + 8}" cy="82" r="4" fill="#D8DCC8" opacity="0.55"/>
-    <path d="M${cx - 36} 66 a49 49 0 0 0 0 68 a40 40 0 0 1 0-68z" fill="#1B4350" opacity="0.28"/></g>`;
+  // never strikes through it; the yard keeps it in open sky between
+  // the objective box and the lantern tower, clear of both.
+  const s = r / 49;
+  return `<g><circle cx="${cx}" cy="${cy}" r="${Math.round(60 * s)}" fill="url(#moonGlow)"/>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="#F4F1E2"/>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#FFF6E0" stroke-width="2.5" opacity="0.6"/>
+    <circle cx="${cx - Math.round(16 * s)}" cy="${cy - Math.round(12 * s)}" r="${Math.round(7 * s)}" fill="#D8DCC8" opacity="0.7"/>
+    <circle cx="${cx + Math.round(16 * s)}" cy="${cy + Math.round(14 * s)}" r="${Math.round(5 * s)}" fill="#D8DCC8" opacity="0.6"/>
+    <circle cx="${cx + Math.round(8 * s)}" cy="${cy - Math.round(18 * s)}" r="${Math.round(4 * s)}" fill="#D8DCC8" opacity="0.55"/>
+    <path d="M${cx - Math.round(36 * s)} ${cy - Math.round(34 * s)} a${r} ${r} 0 0 0 0 ${Math.round(68 * s)} a${Math.round(40 * s)} ${Math.round(40 * s)} 0 0 1 0-${Math.round(68 * s)}z" fill="#1B4350" opacity="0.28"/></g>`;
+}
+
+// The world beyond the dock, painted as flat horizon planes so the
+// hero frame carries depth at thumbnail scale: a panoramic
+// amber-to-indigo twilight band over a distant shore, the ferry
+// waiting with lit windows, the tide-gate arch silhouette, harbour
+// lights, and canal water carrying their reflections toward the
+// dock. Flat fills only — the dialogue frame's byte margin forbids
+// new gradients here. The gate scene reuses the twilight band and
+// lights so both outdoor frames share one horizon family.
+function horizonWorld() {
+  return `<path d="M0 318 Q180 298 360 312 Q560 326 760 308 Q960 294 1140 308 Q1220 314 1280 308 L1280 430 L0 430 Z" fill="#C4532E" opacity="0.3"/>
+    <path d="M0 362 Q200 346 420 358 Q640 370 880 356 Q1080 346 1280 356 L1280 430 L0 430 Z" fill="#E8842E" opacity="0.3"/>
+    <path d="M0 398 Q220 388 440 396 Q680 406 920 394 Q1100 388 1280 396 L1280 430 L0 430 Z" fill="#F2A65A" opacity="0.32"/>
+    <path d="M0 428 L140 414 L320 424 L520 410 L720 422 L940 412 L1280 424 L1280 448 L0 448 Z" fill="#102A34"/>
+    <g>
+      <path d="M592 478 L592 372 L620 372 L620 478 Z" fill="#0B1E26"/>
+      <path d="M728 478 L728 372 L756 372 L756 478 Z" fill="#0B1E26"/>
+      <path d="M584 378 L584 348 L764 348 L764 378 L728 378 L728 372 L620 372 L620 378 Z" fill="#0B1E26"/>
+      <circle cx="600" cy="363" r="5" fill="#FFC94D"/>
+      <circle cx="674" cy="363" r="6" fill="#FFC94D"/>
+      <circle cx="748" cy="363" r="5" fill="#FFC94D"/>
+    </g>
+    <g>
+      <path d="M28 478 L292 478 L268 448 L52 448 Z" fill="#0B1E26"/>
+      <rect x="92" y="410" width="138" height="38" fill="#0B1E26"/>
+      <path d="M161 410 v-20" stroke="#0B1E26" stroke-width="6"/>
+      <circle cx="161" cy="386" r="5" fill="#FFC94D"/>
+      <g fill="#FFC94D">
+        <rect x="106" y="422" width="16" height="12"/>
+        <rect x="134" y="422" width="16" height="12"/>
+        <rect x="162" y="422" width="16" height="12"/>
+        <rect x="190" y="422" width="16" height="12"/>
+      </g>
+    </g>
+    <rect y="448" width="1280" height="134" fill="#1B414D"/>
+    <path d="M0 452 q80-8 160-2 q80 6 160-2 q80-8 160-2 q80 6 160-2 q80-8 160-2 q80 6 160-2 q80-8 160-2 q80 6 160-2" stroke="#EAF7FA" stroke-width="3" fill="none" opacity="0.5"/>
+    <g fill="#FFC94D">
+      <circle cx="330" cy="436" r="5"/>
+      <circle cx="470" cy="440" r="5"/>
+      <circle cx="820" cy="436" r="5"/>
+    </g>
+    <g stroke="#FFC94D" stroke-width="4" stroke-linecap="round" opacity="0.5">
+      <path d="M330 458 v12 M470 460 v10 M820 458 v12"/>
+      <path d="M114 458 v10 M142 458 v10 M170 458 v10 M198 458 v10"/>
+    </g>
+    <g stroke="#F2A65A" stroke-linecap="round" fill="none" opacity="0.45">
+      <path d="M1040 470 v26 M1072 466 v34 M1104 470 v26" stroke-width="7"/>
+      <path d="M640 472 v20 M668 468 v26 M696 472 v20" stroke-width="6"/>
+    </g>`;
+}
+
+// The stone canal lock-house: weathered masonry mass on the right
+// of the yard — pitched slate roof, lantern chamber turret at the
+// top, arched timber shed door, iron lock-gate wheel chained to
+// the chamber, a lit side window, and the tide gauge on the wall.
+// Architectural mass replaces the old pole-and-box read: at 256
+// the tower is the landmark, the chamber its warm crown.
+function lockHouse(state) {
+  const f = state.flags;
+  const padlock = f.shedOpen
+    ? '<g><rect x="1052" y="528" width="26" height="22" rx="4" fill="#C98A12"/><path d="M1058 528 v-8 a7 7 0 0 1 13-3" stroke="#C98A12" stroke-width="4" fill="none"/></g>'
+    : '<g><rect x="1052" y="528" width="26" height="22" rx="4" fill="#C4532E"/><path d="M1058 528 v-6 a7 7 0 0 1 14 0 v6" stroke="#C4532E" stroke-width="4" fill="none"/></g>';
+  const doorGlow = f.shedOpen
+    ? '<path d="M992 540 L992 492 a54 54 0 0 1 108 0 L1100 540" fill="none" stroke="#FFC94D" stroke-width="5" opacity="0.85"/><ellipse cx="1046" cy="548" rx="86" ry="10" fill="#FFC94D" opacity="0.22"/>'
+    : '';
+  const gaugeNeedle = f.lanternLit
+    ? '<path d="M922 500 L938 486" stroke="#C4532E" stroke-width="5" stroke-linecap="round"/>'
+    : '<path d="M922 500 L908 514" stroke="#5B7A84" stroke-width="5" stroke-linecap="round"/>';
+  const chamberGlow = f.lanternLit
+    ? '<circle cx="1080" cy="191" r="118" fill="url(#glow)" opacity="0.55"/>'
+    : '<circle cx="1080" cy="191" r="118" fill="url(#coolGlow)" opacity="0.85"/>';
+  return `<g>
+    <path d="M884 640 L884 216 L1272 216 L1272 640 Z" fill="#546E7A"/>
+    <path d="M884 640 L884 216 L1272 216 L1272 640 Z" fill="none" stroke="#22303A" stroke-width="5"/>
+    <path d="M884 216 L916 216 L916 640 L884 640 Z" fill="#7FA3AD"/>
+    <g stroke="#2E454F" stroke-width="5" opacity="0.6">
+      <path d="M884 272 H1272 M884 328 H1272 M884 384 H1272 M884 440 H1272 M884 496 H1272 M884 552 H1272"/>
+    </g>
+    <g fill="#6E8F99">
+      <rect x="884" y="216" width="30" height="26"/><rect x="884" y="300" width="30" height="26"/>
+      <rect x="884" y="384" width="30" height="26"/><rect x="884" y="468" width="30" height="26"/>
+      <rect x="1242" y="216" width="30" height="26"/><rect x="1242" y="300" width="30" height="26"/>
+      <rect x="1242" y="384" width="30" height="26"/><rect x="1242" y="468" width="30" height="26"/>
+    </g>
+    <path d="M868 222 L1078 146 L1288 222 Z" fill="#22303A"/>
+    <path d="M868 222 L1078 146 L1288 222" fill="none" stroke="#3E6E7E" stroke-width="5"/>
+    ${chamberGlow}
+    <rect x="1012" y="118" width="136" height="128" fill="#3E5A66"/>
+    <rect x="1012" y="118" width="136" height="128" fill="none" stroke="#22303A" stroke-width="5"/>
+    <path d="M1028 246 L1028 168 a52 52 0 0 1 104 0 L1132 246 Z" fill="#0B1E26"/>
+    <path d="M1000 122 L1080 84 L1160 122 Z" fill="#22303A"/>
+    <rect x="920" y="340" width="46" height="56" fill="#FFC94D"/>
+    <rect x="920" y="340" width="46" height="56" fill="none" stroke="#22303A" stroke-width="5"/>
+    <path d="M943 340 v56 M920 368 h46" stroke="#22303A" stroke-width="4"/>
+    <ellipse cx="943" cy="368" rx="52" ry="44" fill="#FFC94D" opacity="0.14"/>
+    <g>
+      <circle cx="1186" cy="402" r="58" fill="none" stroke="#22303A" stroke-width="13"/>
+      <g stroke="#22303A" stroke-width="9">
+        <path d="M1186 344 v116 M1128 402 h116 M1145 361 l82 82 M1227 361 l-82 82"/>
+      </g>
+      <circle cx="1186" cy="402" r="15" fill="#7A5A33"/>
+      <path d="M1160 352 Q1120 300 1104 252" stroke="#9FB6BE" stroke-width="5" fill="none" stroke-dasharray="10 7"/>
+    </g>
+    ${doorGlow}
+    <path d="M996 540 L996 494 a50 50 0 0 1 100 0 L1096 540 Z" fill="#6B4A26"/>
+    <path d="M996 540 L996 494 a50 50 0 0 1 100 0 L1096 540" fill="none" stroke="#4A3319" stroke-width="6"/>
+    <path d="M1021 462 v78 M1046 452 v88 M1071 462 v78" stroke="#4A3319" stroke-width="5"/>
+    <path d="M996 530 h100" stroke="#22303A" stroke-width="7"/>
+    <circle cx="1082" cy="538" r="6" fill="#E8A81C"/>${padlock}
+    <path d="M1192 540 L1192 512 a30 30 0 0 1 60 0 L1252 540 Z" fill="#0B1E26"/>
+    <path d="M1192 540 L1192 512 a30 30 0 0 1 60 0 L1252 540" fill="none" stroke="#FFC94D" stroke-width="4" opacity="0.55"/>
+    <circle cx="922" cy="500" r="27" fill="#FFF6E0"/>
+    <circle cx="922" cy="500" r="27" fill="none" stroke="#22303A" stroke-width="5"/>
+    ${gaugeNeedle}<circle cx="922" cy="500" r="4" fill="#22303A"/>
+  </g>
+  ${lanternCage(1080, 140, f.lanternLit, 1.5, f.wickFitted && f.oilPoured)}`;
 }
 
 function yardSvg(state) {
   const f = state.flags;
   const revealed = f.hintHeard || f.lanternLit;
   const glint = revealed && !state.items.crank
-    ? '<path d="M702 442 l4 12 12 4 -12 4 -4 12 -4-12 -12-4 12-4z" fill="#FFE9A8"/>'
+    ? '<path d="M702 406 l4 12 12 4 -12 4 -4 12 -4-12 -12-4 12-4z" fill="#FFE9A8"/>'
     : '';
-  const padlock = f.shedOpen
-    ? '<g><rect x="1046" y="452" width="26" height="22" rx="4" fill="#C98A12"/><path d="M1052 452 v-8 a7 7 0 0 1 13-3" stroke="#C98A12" stroke-width="4" fill="none"/></g>'
-    : '<g><rect x="1046" y="452" width="26" height="22" rx="4" fill="#C4532E"/><path d="M1052 452 v-6 a7 7 0 0 1 14 0 v6" stroke="#C4532E" stroke-width="4" fill="none"/></g>';
-  const gaugeNeedle = f.lanternLit
-    ? '<path d="M1010 505 L1028 488" stroke="#C4532E" stroke-width="5" stroke-linecap="round"/>'
-    : '<path d="M1010 505 L996 520" stroke="#5B7A84" stroke-width="5" stroke-linecap="round"/>';
-  const lightPool = f.lanternLit
-    ? '<ellipse cx="845" cy="596" rx="190" ry="26" fill="#FFC94D" opacity="0.18"/>'
-    : '<ellipse cx="845" cy="598" rx="120" ry="16" fill="#5B7A84" opacity="0.16"/>';
   return `<svg class="scene-svg" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     ${defs()}
     <rect width="1280" height="800" fill="url(#sky)"/>
     <path d="M0 250 L180 205 L340 238 L520 200 L700 232 L900 198 L1100 230 L1280 205 L1280 330 L0 330 Z" fill="#16333D"/>
-    <rect y="540" width="1280" height="260" fill="url(#ground)"/>
-    ${backlight(state)}
+    ${horizonWorld()}
     ${moon()}
-    <ellipse cx="300" cy="640" rx="180" ry="18" fill="#5B7A84" opacity="0.25"/>
-    <ellipse cx="980" cy="660" rx="220" ry="20" fill="#5B7A84" opacity="0.2"/>
-    <path d="M60 600 q120-14 260-4 M700 620 q160-12 320-2" stroke="#0F2831" stroke-width="10" fill="none" opacity="0.5"/>
-    <g><rect x="950" y="238" width="292" height="360" fill="#2A5563"/><path d="M938 244 L1096 176 L1254 244 Z" fill="#16333D"/>
-    <rect x="950" y="238" width="292" height="360" fill="none" stroke="#16333D" stroke-width="4"/>
-    <rect x="1150" y="286" width="58" height="58" fill="#17363F"/>
-    <rect x="1012" y="356" width="98" height="196" fill="#6B4A26"/><rect x="1012" y="356" width="98" height="196" fill="none" stroke="#4A3319" stroke-width="5"/>
-    <circle cx="1092" cy="458" r="6" fill="#E8A81C"/>${padlock}</g>
-    <g stroke="#4A3319" stroke-width="7"><path d="M40 398 H430"/><path d="M70 398 v70 M210 398 v70 M350 398 v70"/></g>
+    ${lockHouse(state)}
+    <g>
+      <rect y="540" width="1280" height="260" fill="#4A3520"/>
+      <path d="M0 540 H1280" stroke="#7A5A33" stroke-width="8"/>
+      <g stroke="#33240F" stroke-width="5" opacity="0.7">
+        <path d="M0 582 H1280 M0 622 H1280 M0 662 H1280 M0 702 H1280 M0 742 H1280"/>
+      </g>
+      <g stroke="#5D4426" stroke-width="6">
+        <path d="M120 540 v260 M360 540 v260 M600 540 v260 M840 540 v260 M1080 540 v260"/>
+      </g>
+      <g fill="#2A1D0E">
+        <rect x="60" y="498" width="16" height="60"/><rect x="420" y="498" width="16" height="60"/><rect x="780" y="498" width="16" height="60"/>
+      </g>
+    </g>
+    ${yardSpill(state)}
+    <g><rect x="118" y="452" width="138" height="88" fill="#8A6736"/><path d="M118 452 L256 540 M256 452 L118 540" stroke="#5D4426" stroke-width="8"/><rect x="110" y="438" width="154" height="18" fill="#6B4A26"/></g>
+    <g fill="none" stroke="#C98A12" stroke-width="8"><ellipse cx="330" cy="532" rx="40" ry="12"/><ellipse cx="330" cy="521" rx="30" ry="10"/></g>
+    <g><path d="M662 430 h80 l-6 110 h-68 z" fill="#3E6E7E"/><path d="M660 460 h84 M663 500 h78" stroke="#2A5563" stroke-width="7"/><ellipse cx="702" cy="430" rx="40" ry="9" fill="#5B7A84"/>${glint}</g>
     <g fill="none" stroke="#9FB6BE" stroke-width="4">
-      <ellipse cx="372" cy="404" rx="11" ry="7"/><ellipse cx="396" cy="408" rx="11" ry="7"/><ellipse cx="420" cy="404" rx="11" ry="7"/>
+      <ellipse cx="372" cy="518" rx="11" ry="7"/><ellipse cx="396" cy="522" rx="11" ry="7"/><ellipse cx="420" cy="518" rx="11" ry="7"/>
     </g>
-    <g><rect x="118" y="512" width="138" height="96" fill="#8A6736"/><path d="M118 512 L256 608 M256 512 L118 608" stroke="#5D4426" stroke-width="8"/><rect x="110" y="498" width="154" height="18" fill="#6B4A26"/></g>
-    <g fill="none" stroke="#C98A12" stroke-width="8"><ellipse cx="330" cy="592" rx="40" ry="13"/><ellipse cx="330" cy="581" rx="30" ry="10"/></g>
-    <g><path d="M662 486 h80 l-6 118 h-68 z" fill="#3E6E7E"/><path d="M660 516 h84 M663 556 h78" stroke="#2A5563" stroke-width="7"/><ellipse cx="702" cy="486" rx="40" ry="9" fill="#5B7A84"/>${glint}</g>
-    <g>
-      <path d="M830 292 h30 l6 300 h-42 z" fill="#22303A"/>
-      <path d="M830 292 h7 l3 300 h-9 z" fill="#3E6E7E"/>
-      <rect x="786" y="300" width="118" height="13" rx="4" fill="#22303A"/>
-      <path d="M798 313 q47 22 94 0" stroke="#22303A" stroke-width="7" fill="none"/>
-      <path d="M796 592 h98 l14 26 h-126 z" fill="#2A5563"/>
-      <rect x="788" y="618" width="114" height="12" fill="#1B414D"/>
-      <g fill="none" stroke="#9FB6BE" stroke-width="4">
-        <ellipse cx="866" cy="352" rx="8" ry="12"/><ellipse cx="868" cy="380" rx="8" ry="12"/><ellipse cx="866" cy="408" rx="8" ry="12"/>
-        <ellipse cx="868" cy="436" rx="8" ry="12"/><ellipse cx="866" cy="464" rx="8" ry="12"/><ellipse cx="868" cy="492" rx="8" ry="12"/>
-      </g>
-    </g>
-    ${lanternCage(845, 168, f.lanternLit, 2.0, f.wickFitted && f.oilPoured)}
-    ${lightPool}
-    <g>
-      <path d="M0 534 q90-12 180-4 q90 8 180-2 q90-10 180-2 q90 8 180-2 q90-10 180-2 q90 8 180-2 q100-10 200-2 l0 34 l-1280 0 z" fill="#2A5B68" opacity="0.6"/>
-      <path d="M0 534 q90-12 180-4 q90 8 180-2 q90-10 180-2 q90 8 180-2 q90-10 180-2 q90 8 180-2 q100-10 200-2" stroke="#EAF7FA" stroke-width="3.4" fill="none" opacity="0.75"/>
-      <path d="M0 500 q60-8 120-2 q50 6 90 16 l0 44 l-210 0 z" fill="#2A5B68" opacity="0.5"/>
-      <path d="M0 500 q60-8 120-2 q50 6 90 16" stroke="#EAF7FA" stroke-width="3" fill="none" opacity="0.6"/>
-      <g stroke="#FFC94D" stroke-width="4" stroke-linecap="round" opacity="0.55">
-        <path d="M838 542 v10 M852 544 v8 M845 540 v12"/>
-      </g>
-    </g>
-    <g><rect x="1004" y="520" width="12" height="84" fill="#22303A"/><circle cx="1010" cy="505" r="31" fill="#FFF6E0"/><circle cx="1010" cy="505" r="31" fill="none" stroke="#22303A" stroke-width="5"/>${gaugeNeedle}<circle cx="1010" cy="505" r="4" fill="#22303A"/></g>
-    <g fill="#3E6E7E"><ellipse cx="760" cy="618" rx="42" ry="10"/><ellipse cx="880" cy="630" rx="48" ry="11"/><ellipse cx="1010" cy="618" rx="44" ry="10"/><ellipse cx="1140" cy="630" rx="50" ry="11"/></g>
   </svg>`;
 }
 
@@ -842,7 +920,7 @@ function shedSvg(state) {
     ${defs()}
     <rect width="1280" height="800" fill="#1B414D"/>
     <g fill="#1E4A56">${[-1, 0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<rect x="${i * 160 + 30}" y="0" width="78" height="640"/>`).join('')}</g>
-    ${backlight(state, 0.9)}
+    ${shedSpill()}
     <rect y="620" width="1280" height="180" fill="#17363F"/>
     <path d="M0 660 h1280 M0 710 h1280" stroke="#0F2831" stroke-width="6"/>
     <g><rect x="1078" y="104" width="156" height="208" fill="#2A5B68"/><rect x="1078" y="104" width="156" height="208" fill="none" stroke="#4A3319" stroke-width="8"/>
@@ -901,10 +979,21 @@ function gateSvg(state) {
     ${defs()}
     <rect width="1280" height="800" fill="url(#sky)"/>
     <path d="M0 240 L240 205 L480 232 L720 200 L1280 226 L1280 330 L0 330 Z" fill="#16333D"/>
+    <path d="M0 318 Q180 298 360 312 Q560 326 760 308 Q960 294 1140 308 Q1220 314 1280 308 L1280 430 L0 430 Z" fill="#C4532E" opacity="0.3"/>
+    <path d="M0 362 Q200 346 420 358 Q640 370 880 356 Q1080 346 1280 356 L1280 430 L0 430 Z" fill="#E8842E" opacity="0.3"/>
+    <path d="M0 398 Q220 388 440 396 Q680 406 920 394 Q1100 388 1280 396 L1280 430 L0 430 Z" fill="#F2A65A" opacity="0.32"/>
     <rect y="430" width="1280" height="370" fill="url(#water)"/>
-    ${backlight(state)}
+    ${gateSpill(state)}
     ${moon(802)}
     <path d="M0 430 h1280" stroke="#3E6E7E" stroke-width="4"/>
+    <g fill="#FFC94D">
+      <circle cx="120" cy="420" r="5"/>
+      <circle cx="300" cy="424" r="5"/>
+      <circle cx="430" cy="420" r="5"/>
+    </g>
+    <g stroke="#FFC94D" stroke-width="4" stroke-linecap="round" opacity="0.5">
+      <path d="M120 442 v12 M300 444 v10 M430 442 v12"/>
+    </g>
     <g stroke="#5B7A84" stroke-width="5" fill="none" opacity="0.6"><path d="M80 520 q60-12 120 0 M160 590 q70-12 140 0 M900 640 q80-14 160 0"/></g>
     <path d="M0 430 L520 430 L560 800 L0 800 Z" fill="#27505C"/>
     <g fill="#3E6E7E"><rect x="520" y="336" width="64" height="280"/><rect x="756" y="336" width="64" height="280"/></g>
