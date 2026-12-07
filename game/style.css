@@ -287,12 +287,55 @@ html, body {
   position: absolute;
   top: 154px;
   right: 38px;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
   padding: 8px 18px;
   border: 2px solid var(--mustard);
   border-radius: 999px;
   background: var(--pill-bg);
   color: var(--amber-soft);
   font-size: 21px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.charm-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--amber);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+}
+
+#route-badge {
+  position: absolute;
+  top: 272px;
+  right: 38px;
+  padding: 6px 16px;
+  border: 2px solid var(--cream);
+  border-radius: 999px;
+  background: rgba(11, 30, 38, 0.85);
+  color: var(--cream);
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  white-space: nowrap;
+}
+
+#replay-hint {
+  position: absolute;
+  top: 64px;
+  right: 24px;
+  padding: 5px 12px;
+  border: 1.5px solid rgba(255, 201, 77, 0.65);
+  border-radius: 999px;
+  background: rgba(11, 30, 38, 0.8);
+  color: var(--amber-soft);
+  font-size: 13px;
   font-weight: 800;
   letter-spacing: 1px;
   white-space: nowrap;
@@ -362,8 +405,9 @@ html, body {
   top: 50%;
   transform: translateY(-50%);
   padding: 9px 18px;
+  border: 2px solid rgba(255, 233, 168, 0.55);
   border-radius: 999px;
-  background: var(--amber);
+  background: rgba(255, 201, 77, 0.92);
   color: var(--ink);
   font-size: 17px;
   font-weight: 800;
@@ -402,7 +446,7 @@ html, body {
   cursor: pointer;
 }
 .slot.filled:hover, .slot.filled:focus-visible { border-color: var(--amber); outline: none; }
-.slot.selected { border: 3px solid var(--amber); box-shadow: 0 0 14px rgba(255, 201, 77, 0.5); }
+.slot.selected { border: 2.5px solid rgba(255, 201, 77, 0.8); box-shadow: 0 0 11px rgba(255, 201, 77, 0.38); }
 .slot .icon { color: var(--amber-soft); }
 .slot-label { font-size: 12px; font-weight: 800; letter-spacing: 0.4px; }
 .slot-tag {
