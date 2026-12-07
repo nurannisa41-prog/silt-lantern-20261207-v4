@@ -39,17 +39,18 @@ export const SHOTS = {
   dialogue: {
     file: '3-dialogue.png',
     label: 'DIALOGUE',
-    // Lantern lit, Miso remembering it, crank just pulled from the barrel:
-    // her memory line and its two replies carry the frame while the
-    // + CRANK HANDLE pop proves the fourth chain item.
+    // Lantern lit, rope tied early on the mooring post, Miso offering
+    // the haul route as a third reply while the crank just pulled from
+    // the barrel pops: the branch point and the fourth chain item share
+    // one frame, so the alternate route is visible, not just claimed.
     actions: [
       'search_crate', 'unlock_shed', 'enter_shed', 'take_wick', 'take_oil',
-      'exit_shed', 'fit_wick', 'pour_oil', 'light_lantern', 'talk_miso',
-      'search_barrel',
+      'take_rope', 'exit_shed', 'goto_gate', 'tie_rope', 'goto_yard',
+      'fit_wick', 'pour_oil', 'light_lantern', 'talk_miso', 'search_barrel',
     ],
     select: null,
-    dialogueFrom: 9,
-    popFrom: 10,
+    dialogueFrom: 13,
+    popFrom: 14,
     niaX: 470,
     niaPose: 'stand',
     rainTicks: 40,
@@ -57,17 +58,20 @@ export const SHOTS = {
   climax: {
     file: '4-climax.png',
     label: 'CLIMAX',
-    // The whole chain cashed in: gate open on three turns, rope tied,
-    // bell rung, ferry entering the lit channel under the banner.
+    // The haul route cashed in: rope tied early, Miso's offer accepted,
+    // one bell signal at the gate and she hauls the chain — gate open
+    // with no crank at all, the secret luck note on the medal, the
+    // ferry entering the lit channel under the banner at par 15.
     actions: [
       'search_crate', 'unlock_shed', 'enter_shed', 'take_wick', 'take_oil',
-      'take_rope', 'exit_shed', 'fit_wick', 'pour_oil', 'light_lantern',
-      'talk_miso', 'search_barrel', 'goto_gate', 'fit_crank',
-      'crank_wheel', 'crank_wheel', 'crank_wheel', 'tie_rope', 'ring_bell',
+      'take_rope', 'exit_shed', 'goto_gate', 'tie_rope', 'goto_yard',
+      'fit_wick', 'pour_oil', 'light_lantern', 'talk_miso', 'accept_haul',
+      'goto_gate', 'haul_gate',
     ],
     select: null,
-    dialogueFrom: 18,
+    dialogueFrom: 16,
     popFrom: null,
+    secretBell: true,
     banner: 'FERRY COMING',
     niaX: 392,
     niaPose: 'bell',

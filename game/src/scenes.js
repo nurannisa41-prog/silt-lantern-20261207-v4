@@ -188,8 +188,33 @@ export const ACTIONS = [
   {
     id: 'tie_rope',
     needs: { scene: 'gate', items: ['rope'], flags: { ropeTied: false } },
-    apply(s) { s.flags.ropeTied = true; },
-    say() { return { speaker: 'NIA', text: 'Safety line tied. The journal approves.' }; },
+    apply(s) {
+      s.flags.ropeTied = true;
+      // Tied before the lantern is lit, the safety line doubles as a
+      // haul line: Miso notices, and her next talk offers the chain.
+      if (!s.flags.lanternLit) s.flags.ropeEarly = true;
+    },
+    say(before) {
+      return before.flags.lanternLit
+        ? { speaker: 'NIA', text: 'Safety line tied. The journal approves.' }
+        : { speaker: 'NIA', text: 'Tied early, while the yard is still dark. Miso will have opinions.' };
+    },
+  },
+  {
+    id: 'accept_haul',
+    needs: { scene: 'yard', flags: { ropeEarly: true, lanternLit: true, haulAccepted: false, gateOpen: false } },
+    apply(s) { s.flags.haulAccepted = true; },
+    say() { return { speaker: 'MISO', text: "Chain's mine, keeper. Ring the bell at the gate — I'll haul on the note." }; },
+  },
+  {
+    id: 'haul_gate',
+    needs: { scene: 'gate', flags: { haulAccepted: true, lanternLit: true, gateOpen: false } },
+    apply(s) {
+      s.flags.gateOpen = true;
+      s.flags.routeHaul = true;
+      s.flags.bellRung = true;
+    },
+    say() { return { speaker: 'NIA', text: "She hauls — gate's open! Safe channel, Miso." }; },
   },
   {
     id: 'ring_bell',
@@ -207,6 +232,33 @@ export const ACTION_BY_ID = Object.fromEntries(ACTIONS.map((a) => [a.id, a]));
 export function misoLine(before, after) {
   if (after.flags.bellRung) {
     return { speaker: 'MISO', text: 'Mrrp. Dry paws, lit channel. We did that.' };
+  }
+  if (after.flags.haulAccepted && !after.flags.gateOpen) {
+    return {
+      speaker: 'MISO',
+      text: "Chain's ready. One bell note at the gate and the water does the rest.",
+      replies: [
+        { label: 'On my way.', reply: { speaker: 'NIA', text: 'One note. Then we haul.' } },
+        { label: 'Show me.', reply: { speaker: 'MISO', text: 'Rope to chain, chain to gate. Even the tide pulls its weight.' } },
+      ],
+    };
+  }
+  // The haul offer: the rope went on the post before the lantern was
+  // lit, so the safety line can work as a haul line. A genuine second
+  // route — accept, signal at the bell, and Miso opens the gate with
+  // no crank at all. The third reply is the branch point.
+  if (after.flags.ropeEarly && after.flags.lanternLit && !after.flags.gateOpen) {
+    return {
+      speaker: 'MISO',
+      text: after.secretBell
+        ? "I heard that note, keeper. And that rope's tied early — ring the bell at the gate and I'll haul the chain."
+        : "That rope's tied early, keeper. Ring the bell at the gate and I'll haul the chain — no third turn needed.",
+      replies: [
+        { label: 'Three turns — got it.', reply: { speaker: 'NIA', text: 'Three turns. And a bell to finish.' } },
+        { label: 'Show me.', reply: { speaker: 'MISO', text: 'Watch the needle when the beam hits it. It points at three.' } },
+        { label: 'Haul it, Miso.', actionId: 'accept_haul', reply: { speaker: 'MISO', text: "Chain's mine, keeper. Ring the bell at the gate — I'll haul on the note." } },
+      ],
+    };
   }
   if (after.secretBell && after.flags.lanternLit) {
     return {
@@ -247,14 +299,23 @@ export const OPENING_LINE = {
 // it rates runs, it never gates them.
 
 export const PAR_ACTIONS = 16;
+export const PAR_HAUL = 15;
+
+/** Par for the route this state is on: the haul line beats the crank by one. */
+export function parFor(state) {
+  return (state.flags.haulAccepted || state.flags.routeHaul) ? PAR_HAUL : PAR_ACTIONS;
+}
 
 /** Win-screen medal for a finished shift, or null before the bell. */
 export function medalFor(state) {
   if (!state.flags.bellRung) return null;
   const moves = state.moves || 0;
-  if (moves <= PAR_ACTIONS) return { label: 'CLEAN SHIFT', stars: '★★★', moves };
-  if (moves <= PAR_ACTIONS + 3) return { label: 'TIDE CLOCK', stars: '★★', moves };
-  return { label: 'SHIFT DONE', stars: '★', moves };
+  const par = parFor(state);
+  const route = state.flags.routeHaul ? 'MISO HAUL' : 'CRANK';
+  const charm = !!state.secretBell;
+  if (moves <= par) return { label: 'CLEAN SHIFT', stars: '★★★', moves, par, route, charm };
+  if (moves <= par + 3) return { label: 'TIDE CLOCK', stars: '★★', moves, par, route, charm };
+  return { label: 'SHIFT DONE', stars: '★', moves, par, route, charm };
 }
 
 // The bell's secret: one soft note rung before the gate opens. It is a
@@ -305,7 +366,7 @@ export const JOURNAL_BEATS = [
   { id: 'key', done: (s) => !!s.items.key, text: 'Brass key found under the crate' },
   { id: 'shed', done: (s) => s.flags.shedOpen, text: 'Shed opened' },
   { id: 'supplies', done: (s) => !!(s.items.oil && s.items.wick), text: 'Oil and wick gathered' },
-  { id: 'crank', done: (s) => !!s.items.crank, text: 'Crank handle found' },
+  { id: 'crank', done: (s) => !!(s.items.crank || s.flags.haulAccepted), text: 'Gate chain solved' },
   { id: 'win', done: (s) => s.flags.bellRung, text: 'Gate open, ferry safe' },
 ];
 
@@ -320,6 +381,7 @@ export function objectiveFor(state) {
   const it = state.items;
   if (f.bellRung) return 'The ferry is coming through the lit channel. Shift complete.';
   if (f.gateOpen) return 'Ring the ferry bell.';
+  if (f.haulAccepted) return 'Ring the ferry bell at the gate — Miso will haul the chain.';
   if (it.crank) return 'Take the crank handle to the tide gate wheel.';
   if (f.lanternLit) return 'Something glints in the rain barrel. Search it.';
   if (it.oil && it.wick) return 'Fit the wick and pour the oil at the lantern post.';
@@ -331,9 +393,10 @@ export function objectiveFor(state) {
 }
 
 // Tide reads 3/5 through the puzzle, ticks to 4/5 once the wheel turns,
-// and lands on 5/5 when the gate stands open.
+// and lands on 5/5 when the gate stands open — by crank or by haul.
 export function tideFor(state) {
-  return 3 + (state.crankTurns > 0 ? 1 : 0) + (state.flags.gateOpen ? 1 : 0);
+  if (state.flags.gateOpen) return 5;
+  return 3 + (state.crankTurns > 0 ? 1 : 0);
 }
 
 // ---------------------------------------------------------------- hotspots
@@ -502,9 +565,16 @@ function defs() {
       <stop offset="0" stop-color="#1E4A56"/><stop offset="1" stop-color="#102A34"/>
     </linearGradient>
     <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#FFE9A8" stop-opacity="0.95"/>
-      <stop offset="0.35" stop-color="#FFC94D" stop-opacity="0.55"/>
+      <stop offset="0" stop-color="#FFF3C4" stop-opacity="0.95"/>
+      <stop offset="0.3" stop-color="#FFE9A8" stop-opacity="0.6"/>
+      <stop offset="0.65" stop-color="#FFC94D" stop-opacity="0.24"/>
       <stop offset="1" stop-color="#FFC94D" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="coolGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#EAF7FA" stop-opacity="0.34"/>
+      <stop offset="0.4" stop-color="#DCEFF2" stop-opacity="0.18"/>
+      <stop offset="0.75" stop-color="#DCEFF2" stop-opacity="0.07"/>
+      <stop offset="1" stop-color="#DCEFF2" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#FFE9A8" stop-opacity="0.95"/>
@@ -535,9 +605,12 @@ function backlight(state, opacity = 1) {
 function lanternCage(x, y, lit, scale = 1) {
   // Unlit glass stays cold and pale (moonlit sheen, dark wick silhouette)
   // so the post reads at thumbnail scale without faking a flame.
+  // Smooth radial halo: the lit lantern breathes light into the dusk
+  // with a six-stop falloff instead of a hard disc edge; the unlit
+  // cage answers the moon with the same falloff in cold glass tones.
   const glow = lit
-    ? `<circle cx="${x}" cy="${y + 34}" r="${120 * scale}" fill="url(#glow)"/>`
-    : `<circle cx="${x}" cy="${y + 34}" r="${72 * scale}" fill="#DCEFF2" opacity="0.16"/><circle cx="${x}" cy="${y + 34}" r="${46 * scale}" fill="#DCEFF2" opacity="0.18"/>`;
+    ? `<circle cx="${x}" cy="${y + 34}" r="${110 * scale}" fill="url(#glow)"/>`
+    : `<circle cx="${x}" cy="${y + 34}" r="${86 * scale}" fill="url(#coolGlow)"/>`;
   const flame = lit
     ? `<path d="M${x} ${y + 16} c7 9 7 17 0 24 c-7-7-7-15 0-24z" fill="#FFC94D"/><circle cx="${x}" cy="${y + 34}" r="5" fill="#FFE9A8"/>`
     : `<path d="M${x} ${y + 18} c5 8 5 15 0 21 c-5-6-5-13 0-21z" fill="#2A3F47"/>`;
@@ -656,6 +729,13 @@ function gateSvg(state) {
     ? '<g stroke="#FFE9A8" stroke-width="6" fill="none" stroke-linecap="round"><path d="M1164 300 a70 70 0 0 1 0 84"/><path d="M1192 282 a100 100 0 0 1 0 120"/></g>'
     : '';
   const ferryGlow = f.bellRung ? ' opacity="1"' : ' opacity="0.75"';
+  // The haul line: rope from the mooring post to the gate chain. Slack
+  // once Miso accepts, taut and amber once the haul has opened the gate.
+  const haulChain = f.routeHaul
+    ? '<path d="M642 492 Q712 438 772 416" stroke="#FFC94D" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M642 492 Q712 438 772 416" stroke="#7A4E0E" stroke-width="2.4" fill="none" stroke-dasharray="9 7"/>'
+    : (f.haulAccepted
+      ? '<path d="M642 496 Q706 462 770 428" stroke="#C98A12" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.85"/>'
+      : '');
   const ropeLoop = f.ropeTied
     ? '<path d="M628 500 q14 16 28 0 q-4 22-14 26 q-10-4-14-26z" fill="none" stroke="#E8A81C" stroke-width="7"/>'
     : '';
@@ -674,18 +754,20 @@ function gateSvg(state) {
     <g><circle cx="880" cy="450" r="96" fill="none" stroke="#C4532E" stroke-width="17"/>
     <g stroke="#C4532E" stroke-width="11"><path d="M880 354 v192 M784 450 h192 M812 382 l136 136 M948 382 L812 518"/></g>
     <circle cx="880" cy="450" r="20" fill="#7A5A33"/>${crankArm}</g>
+    ${haulChain}
     <rect x="986" y="238" width="12" height="330" fill="#22303A"/>
     <rect x="986" y="238" width="3" height="330" fill="#3E6E7E"/>
     <path d="M992 248 q34-16 44 6" stroke="#22303A" stroke-width="9" fill="none"/>
     ${beam}
     ${lanternCage(1018, 258, f.lanternLit, 0.8)}
+    <g${ferryGlow}><path d="M1006 496 L1280 496 L1258 548 L1024 548 Z" fill="#10222B"/>
+    <rect x="1064" y="428" width="168" height="68" fill="#10222B"/>
+    <path d="M1148 428 v-22" stroke="#10222B" stroke-width="7"/><circle cx="1148" cy="400" r="7" fill="#FFC94D"/>
+    <g fill="#FFC94D"><rect x="1082" y="448" width="22" height="16"/><rect x="1118" y="448" width="22" height="16"/><rect x="1154" y="448" width="22" height="16"/><rect x="1190" y="448" width="22" height="16"/></g>
+    <path d="M1006 548 q70 18 140 5 q60-11 120 2" stroke="#FFF6E0" stroke-width="5" fill="none" opacity="0.7"/></g>
     <g><rect x="1106" y="296" width="12" height="280" fill="#22303A"/>
     <path d="M1112 296 c26 0 40 20 40 44 l8 22 h-96 l8-22 c0-24 14-44 40-44z" fill="#E8A81C"/>
     <circle cx="1112" cy="374" r="9" fill="#C4532E"/>${bellArcs}</g>
-    <g${ferryGlow}><path d="M1072 500 L1280 500 L1262 542 L1090 542 Z" fill="#10222B"/>
-    <rect x="1116" y="448" width="118" height="52" fill="#10222B"/>
-    <g fill="#FFC94D"><rect x="1130" y="464" width="18" height="14"/><rect x="1160" y="464" width="18" height="14"/><rect x="1190" y="464" width="18" height="14"/></g>
-    <path d="M1072 542 q60 16 120 4" stroke="#FFF6E0" stroke-width="5" fill="none" opacity="0.7"/></g>
     <g><rect x="630" y="486" width="24" height="118" fill="#5D4426"/><rect x="622" y="474" width="40" height="16" rx="4" fill="#7A5A33"/>${ropeLoop}</g>
     <g><rect x="1084" y="522" width="12" height="80" fill="#22303A"/><circle cx="1090" cy="508" r="28" fill="#FFF6E0"/><circle cx="1090" cy="508" r="28" fill="none" stroke="#22303A" stroke-width="5"/>
     <path d="M1090 508 L1106 493" stroke="#C4532E" stroke-width="5" stroke-linecap="round"/><circle cx="1090" cy="508" r="4" fill="#22303A"/></g>

@@ -25,6 +25,9 @@ export const FLAG_NAMES = [
   'gateOpen',
   'ropeTied',
   'bellRung',
+  'ropeEarly',
+  'haulAccepted',
+  'routeHaul',
 ];
 
 export const ITEM_NAMES = ['key', 'oil', 'wick', 'crank', 'rope'];
@@ -100,9 +103,10 @@ export function applyAction(state, actionId) {
   after.history.push(snapshot(before));
   action.apply(after);
   // Par counter: every applied action counts except talking to Miso, so
-  // taking a hint never costs the shift rating. moves stays out of the
-  // solver's state key — it rates runs, it never gates them.
-  if (actionId !== 'talk_miso') after.moves = (after.moves || 0) + 1;
+  // taking a hint never costs the shift rating. Accepting Miso's haul
+  // offer is part of that conversation, so it is free too. moves stays
+  // out of the solver's state key — it rates runs, it never gates them.
+  if (actionId !== 'talk_miso' && actionId !== 'accept_haul') after.moves = (after.moves || 0) + 1;
   const dialogue = action.say ? action.say(before, after) : null;
   if (dialogue) after.dialogue = dialogue;
   if (actionId !== 'talk_miso') after.selected = null;
@@ -148,10 +152,10 @@ function shedClick(state) {
 
 function wheelClick(state) {
   const f = state.flags;
+  if (f.gateOpen) return { dialogue: LOOK_LINES.look_wheel_open };
   if (!f.crankFitted) {
     return state.items.crank ? { actionId: 'fit_crank' } : { dialogue: LOOK_LINES.look_wheel_bare };
   }
-  if (f.gateOpen) return { dialogue: LOOK_LINES.look_wheel_open };
   if (!f.lanternLit) return { dialogue: LOOK_LINES.look_wheel_dark };
   return { actionId: 'crank_wheel' };
 }
@@ -194,6 +198,9 @@ export function resolveClick(state, hotspotId) {
       case 'bell':
         if (f.bellRung) return { dialogue: LOOK_LINES.look_bell_rung };
         if (f.gateOpen) return { actionId: 'ring_bell' };
+        // The haul signal: with Miso's chain ready, one bell note at the
+        // gate is the order — she hauls, the gate opens, the ferry hears.
+        if (f.haulAccepted && f.lanternLit) return { actionId: 'haul_gate' };
         // The secret: one soft note before the gate opens, once the
         // lantern is lit. Dialogue + feedback only; the renderer sets
         // secretBell, which Miso's next line remembers. No solver state.
