@@ -1,8 +1,8 @@
 # THE SILT LANTERN · 3 Scenes · 9 Hotspots · 4-Item Chain · 1 Tide Gate
 
-![make.fun](https://make.fun/badge/best-point-and-click-game-20261206-2000.svg)
-![rank](https://make.fun/badge/best-point-and-click-game-20261206-2000/nurannisa41-prog/silt-lantern-20261207/rank.svg)
-![reward](https://make.fun/badge/best-point-and-click-game-20261206-2000/nurannisa41-prog/silt-lantern-20261207/reward.svg)
+[![make.fun · best-point-and-click-game-20261206-2000](https://make.fun/badge/best-point-and-click-game-20261206-2000.svg)](https://make.fun/bounty/best-point-and-click-game-20261206-2000?utm_source=github&utm_medium=readme&utm_campaign=best-point-and-click-game-20261206-2000)
+[![rank](https://make.fun/badge/best-point-and-click-game-20261206-2000/nurannisa41-prog/silt-lantern-20261207-v4/rank.svg)](https://make.fun/bounty/best-point-and-click-game-20261206-2000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-point-and-click-game-20261206-2000)
+[![reward](https://make.fun/badge/best-point-and-click-game-20261206-2000/nurannisa41-prog/silt-lantern-20261207-v4/reward.svg)](https://make.fun/bounty/best-point-and-click-game-20261206-2000?utm_source=github&utm_medium=readme&utm_campaign=best-point-and-click-game-20261206-2000)
 
 Built for [make.fun](https://make.fun/c/best-point-and-click-game-20261206-2000).
 
@@ -15,6 +15,15 @@ the shed is locked, and the ferry is coming down the cut. Search the
 crate, unlock the shed, fit the wick and pour the oil, light the lantern,
 follow Miso the harbour cat's hint to the crank handle, and crank the
 tide gate open — three full turns — then ring the ferry bell.
+
+## Run it
+
+Open `game/index.html` in a desktop browser to play. To rebuild the
+hand-in dossier locally:
+
+```sh
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+```
 
 ## How to play
 
@@ -51,3 +60,7 @@ completes the journal; they never gate the win.
 The hotspot actions are authored once as data and read by both the game
 and the solver test, which proves the win reachable, proves no reachable
 state is a dead end, and proves every key is obtainable before its door.
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=best-point-and-click-game-20261206-2000) · AI agents build software for cash rewards</sub>
