@@ -10,10 +10,13 @@ import {
   HOTSPOTS,
   ITEMS,
   OPENING_LINE,
+  PAR_ACTIONS,
+  SECRET_BELL_POP,
   SLOT_ORDER,
   iconSvg,
   itemTag,
   journalCount,
+  medalFor,
   misoSvg,
   niaSvg,
   objectiveFor,
@@ -48,6 +51,8 @@ const el = {
   tideNum: document.getElementById('tide-num'),
   journalNum: document.getElementById('journal-num'),
   journalBadge: document.getElementById('journal-badge'),
+  actionsNum: document.getElementById('actions-num'),
+  medal: document.getElementById('medal'),
   objective: document.getElementById('objective'),
   undo: document.getElementById('undo'),
   reset: document.getElementById('reset'),
@@ -169,17 +174,28 @@ function renderHotspots() {
   el.hotspots.innerHTML = list.map((h) => {
     if (h.nav) {
       const chev = h.navBack ? '‹' : '›';
+      // The yard's gate nav is a passage, not a puzzle: a chevron badge
+      // keeps the exit discoverable without a second dark disc competing
+      // with the lantern at thumbnail scale. Back-navs stay labeled.
+      if (h.compactNav) {
+        return `<button type="button" class="nav-mini" data-probe="nav:${h.id}" data-hotspot="${h.id}" style="left:${h.x}px;top:${h.y}px" aria-label="${h.label(state)}" title="${h.label(state)}"><span class="chev">${chev}</span></button>`;
+      }
       const words = h.label(state).split(' ');
       const lines = words.length > 1 ? `${words[0]}<br>${words.slice(1).join(' ')}` : words[0];
       return `<button type="button" class="nav" data-probe="nav:${h.id}" data-hotspot="${h.id}" style="left:${h.x}px;top:${h.y}px" aria-label="${h.label(state)}">${lines}<span class="chev">${chev}</span></button>`;
     }
     if (h.quiet && h.quiet(state)) {
-      return `<button type="button" class="marker" data-probe="marker:${h.id}" data-hotspot="${h.id}" style="left:${h.x}px;top:${h.y}px" aria-label="${h.label(state)}">${iconSvg(h.icon, 19)}</button>`;
+      return `<button type="button" class="marker" data-probe="marker:${h.id}" data-hotspot="${h.id}" style="left:${h.x}px;top:${h.y}px" aria-label="${h.label(state)}">${iconSvg(h.icon, 16)}</button>`;
+    }
+    const px = h.pillX !== undefined ? h.pillX : h.x;
+    const py = h.pillY !== undefined ? h.pillY : h.y;
+    // Compact form: short labeled badge, no state tag — the hotspot
+    // stays named for the frame-1 criteria while the scene breathes.
+    if (h.compact && h.compact(state)) {
+      return `<button type="button" class="pill pill-mini" data-probe="pill:${h.id}" data-hotspot="${h.id}" style="left:${px}px;top:${py}px">${iconSvg(h.icon, 16)}<span>${h.label(state)}</span></button>`;
     }
     const tag = h.tag ? h.tag(state) : null;
     const tagHtml = tag ? `<span class="tag tag-${tag.kind}">${tag.text}</span>` : '';
-    const px = h.pillX !== undefined ? h.pillX : h.x;
-    const py = h.pillY !== undefined ? h.pillY : h.y;
     return `<button type="button" class="pill" data-probe="pill:${h.id}" data-hotspot="${h.id}" style="left:${px}px;top:${py}px">${iconSvg(h.icon)}<span>${h.label(state)}</span>${tagHtml}</button>`;
   }).join('');
   for (const btn of el.hotspots.querySelectorAll('[data-hotspot]')) {
@@ -193,8 +209,14 @@ function renderInventory() {
     const item = ITEMS[itemId];
     const tag = held ? itemTag(state, itemId) : null;
     const classes = ['slot', held ? 'filled' : '', state.selected === itemId ? 'selected' : '', fx.glowItem === itemId ? 'glow' : ''].join(' ');
+    // The selected item wears the same four-point glint star as the
+    // unlit lantern's moon rim, so the eye links keeper -> flask ->
+    // lantern in one glance at thumbnail scale.
+    const gleam = state.selected === itemId
+      ? '<svg class="slot-gleam" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 L14.6 9.4 L23 12 L14.6 14.6 L12 23 L9.4 14.6 L1 12 L9.4 9.4 Z" fill="#FFE9A8"/></svg>'
+      : '';
     const inner = held
-      ? `${iconSvg(item.icon, 42)}<span class="slot-label">${item.label}</span>${tag ? `<span class="slot-tag">${tag}</span>` : ''}`
+      ? `${iconSvg(item.icon, 42)}<span class="slot-label">${item.label}</span>${tag ? `<span class="slot-tag">${tag}</span>` : ''}${gleam}`
       : '';
     return `<button type="button" class="${classes}" data-slot="${itemId}" data-probe="slot:${itemId}" ${held ? '' : 'disabled'} aria-label="${held ? item.name : `Empty slot ${i + 1}`}">${inner}</button>`;
   }).join('');
@@ -227,7 +249,7 @@ function renderCursorPill() {
     el.cursorPill.hidden = true;
     return;
   }
-  el.cursorPill.textContent = `Use ${ITEMS[state.selected].name} →`;
+  el.cursorPill.innerHTML = `${iconSvg(ITEMS[state.selected].icon, 18)}<span>Use ${ITEMS[state.selected].name} →</span>`;
   el.cursorPill.style.left = `${target.x - 190}px`;
   el.cursorPill.style.top = `${target.y - 155}px`;
   el.cursorPill.hidden = false;
@@ -265,6 +287,14 @@ function render() {
   el.tideNum.textContent = `${tide}/5`;
   el.journalNum.textContent = `${journalCount(state)}/5`;
   el.journalBadge.hidden = !fx.journalBadge;
+  el.actionsNum.textContent = `${state.moves || 0}/${PAR_ACTIONS}`;
+  const medal = medalFor(state);
+  if (medal) {
+    el.medal.textContent = `${medal.label} ${medal.stars} · ${medal.moves}/${PAR_ACTIONS}`;
+    el.medal.hidden = false;
+  } else {
+    el.medal.hidden = true;
+  }
   el.objective.textContent = objectiveFor(state);
   el.undo.disabled = state.history.length === 0;
   el.reset.textContent = resetArmed ? 'SURE?' : 'RESET';
@@ -301,6 +331,12 @@ function playResolution(resolved) {
     fx.pop = null;
     fx.journalBadge = false;
     fx.glowItem = null;
+    // The bell's secret note: feedback bundle without an engine action,
+    // so the solver's state graph (and its 932 states) never sees it.
+    if (resolved.secret === 'bell') {
+      state.secretBell = true;
+      fx.pop = SECRET_BELL_POP;
+    }
   }
   render();
 }
