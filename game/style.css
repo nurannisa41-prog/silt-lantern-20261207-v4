@@ -108,15 +108,15 @@ html, body {
 .marker {
   position: absolute;
   transform: translate(-50%, -50%);
-  width: 36px;
-  height: 36px;
+  width: 30px;
+  height: 30px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid rgba(91, 122, 132, 0.85);
+  border: 2px solid rgba(91, 122, 132, 0.8);
   border-radius: 50%;
-  background: rgba(11, 30, 38, 0.55);
-  color: rgba(255, 246, 224, 0.75);
+  background: rgba(11, 30, 38, 0.45);
+  color: rgba(255, 246, 224, 0.7);
   cursor: pointer;
   pointer-events: auto;
 }
@@ -145,6 +145,35 @@ html, body {
 .nav:hover, .nav:focus-visible { border-color: var(--amber-soft); outline: none; }
 .nav .chev { font-size: 20px; color: var(--amber); line-height: 1; }
 
+/* Compact forms: a known passage keeps a short labeled badge or a bare
+   chevron so the painted scene, not the chrome, owns the thumbnail. */
+.pill-mini {
+  gap: 5px;
+  padding: 5px 11px;
+  border-width: 1.5px;
+  background: rgba(11, 30, 38, 0.72);
+  font-size: 12.5px;
+  letter-spacing: 0.6px;
+}
+
+.nav-mini {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--mustard);
+  border-radius: 50%;
+  background: rgba(11, 30, 38, 0.8);
+  color: var(--cream);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.nav-mini:hover, .nav-mini:focus-visible { border-color: var(--amber-soft); outline: none; }
+.nav-mini .chev { font-size: 26px; font-weight: 800; color: var(--amber); line-height: 1; }
+
 /* ------------------------------------------------------------ HUD */
 
 #hud { position: absolute; inset: 0; pointer-events: none; }
@@ -162,6 +191,13 @@ html, body {
 }
 #tide-chip { left: 24px; }
 #journal-chip { left: 336px; }
+#actions-chip { left: 644px; }
+
+/* The par counter rides smaller than the story chips: a target to chase
+   on replay, not a second headline. */
+.chip-mini { padding: 7px 14px; gap: 9px; }
+.chip-mini .chip-label { font-size: 15px; }
+.chip-mini .chip-num { font-size: 22px; }
 
 .chip-label { font-size: 19px; font-weight: 800; letter-spacing: 1.2px; }
 .chip-num { font-size: 29px; font-weight: 800; color: var(--amber); line-height: 1; }
@@ -234,6 +270,9 @@ html, body {
 #cursor-pill {
   position: absolute;
   transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   padding: 8px 16px;
   border-radius: 999px;
   background: var(--amber);
@@ -242,6 +281,21 @@ html, body {
   font-weight: 800;
   white-space: nowrap;
   pointer-events: none;
+}
+
+#medal {
+  position: absolute;
+  top: 154px;
+  right: 38px;
+  padding: 8px 18px;
+  border: 2px solid var(--mustard);
+  border-radius: 999px;
+  background: var(--pill-bg);
+  color: var(--amber-soft);
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  white-space: nowrap;
 }
 
 /* ------------------------------------------------------------ dialogue */
@@ -364,6 +418,12 @@ html, body {
   letter-spacing: 0.5px;
 }
 .slot.glow { box-shadow: 0 0 18px rgba(255, 201, 77, 0.75); border-color: var(--amber); }
+.slot-gleam {
+  position: absolute;
+  top: -11px;
+  left: -11px;
+  filter: drop-shadow(0 0 5px rgba(255, 201, 77, 0.9));
+}
 
 /* ------------------------------------------------------------ feedback fx */
 
